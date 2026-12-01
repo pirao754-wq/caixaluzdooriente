@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612011518">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612011627">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -295,7 +295,7 @@ const perfilNome = k => (DB.perfis[k]||{}).nome || k;
 
 /* ---------- auditoria e e-mails ---------- */
 function audit(acao, detalhe=''){ DB.audit.unshift({id:uid(),data:nowISO(),userId:ME?ME.id:null,acao,detalhe}); if(DB.audit.length>3000) DB.audit.length=3000; }
-function sendEmail({para,assunto,corpo,tipo='Sistema'}){ const e={id:uid(),data:nowISO(),para:para||DB.config.emailNotif,assunto,corpo,tipo,status:'Enviado (simulação)'}; DB.emails.unshift(e); if(DB.emails.length>800) DB.emails.length=800; if(window.CLOUD_ON) cloudSendEmail(e); return e; }
+function sendEmail({para,assunto,corpo,tipo='Sistema'}){ const e={id:uid(),data:nowISO(),para:para||DB.config.emailNotif,assunto,corpo,tipo,status:window.CLOUD_ON?((typeof CFG!=='undefined'&&CFG.emailFunction)?'Enviando…':'Registrado — envio automático ainda não ativado'):'Enviado (simulação)'}; DB.emails.unshift(e); if(DB.emails.length>800) DB.emails.length=800; if(window.CLOUD_ON) cloudSendEmail(e); return e; }
 function sendWhats({para,tel,msg,tipo='Sistema'}){ const w={id:uid(),data:nowISO(),para,tel,msg,tipo,link:waLink(tel,msg)}; DB.whats.unshift(w); if(DB.whats.length>800) DB.whats.length=800; return w; }
 
 /* ---------- produtos / itens / estoque ---------- */
@@ -1074,17 +1074,23 @@ function drawDashCharts(){
 PAGES.notificacoes = (el,p)=>{
   const st={tab:p.tab||'email',q:''}; const OCULTO=isAdmin()?[]:['Fechamento mensal','Fechamento anual','Acesso'];
   const draw=()=>{
-    el.innerHTML=`<div class="alert info">ℹ️ Na demonstração os envios são simulados e ficam registrados aqui. Na versão final, os e-mails saem de verdade (para ${esc(DB.config.emailNotif)}) e o WhatsApp via API oficial.</div><div class="tabs" id="nt-t"></div><div class="row" style="margin-bottom:10px"><input class="in" id="nt-q" placeholder="Buscar…" value="${esc(st.q)}" style="max-width:320px"></div><div id="nt-b"></div>`;
+    el.innerHTML=`${avisoEnvios()}<div class="tabs" id="nt-t"></div><div class="row" style="margin-bottom:10px"><input class="in" id="nt-q" placeholder="Buscar…" value="${esc(st.q)}" style="max-width:320px"></div><div id="nt-b"></div>`;
     tabs($('#nt-t'),[['email',`E-mails (${DB.emails.length})`],['whats',`WhatsApp (${DB.whats.length})`]],st.tab,k=>{st.tab=k;draw();});
     $('#nt-q').oninput=debounce(e=>{ st.q=e.target.value; body(); },200);
     body();
   };
   const body=()=>{ const q=st.q.toLowerCase(); const b=$('#nt-b');
-    if(st.tab==='email'){ const l=DB.emails.filter(e=>!OCULTO.includes(e.tipo)).filter(e=>!q||(e.assunto+e.corpo+e.para).toLowerCase().includes(q)).slice(0,120); b.innerHTML=l.length?l.map(e=>`<div class="mail"><div class="row between"><b>${esc(e.assunto)}</b><span class="b brand">${esc(e.tipo)}</span></div><div class="small muted">Para: ${esc(e.para)} · ${fmtDT(e.data)} · ${esc(e.status)}</div><pre>${esc(e.corpo)}</pre></div>`).join(''):'<div class="empty">Nenhum e-mail.</div>'; }
+    if(st.tab==='email'){ const l=DB.emails.filter(e=>!OCULTO.includes(e.tipo)).filter(e=>!q||(e.assunto+e.corpo+e.para).toLowerCase().includes(q)).slice(0,120); b.innerHTML=l.length?l.map(e=>`<div class="mail"><div class="row between"><b>${esc(e.assunto)}</b><span class="b brand">${esc(e.tipo)}</span></div><div class="small muted">Para: ${esc(e.para)} · ${fmtDT(e.data)} · <span class="b ${/^Enviado$/.test(e.status)?'good':/Falhou/.test(e.status)?'bad':/Enviando/.test(e.status)?'info':'warn'}">${esc(e.status)}</span></div><pre>${esc(e.corpo)}</pre></div>`).join(''):'<div class="empty">Nenhum e-mail.</div>'; }
     else { const l=DB.whats.filter(e=>!q||(e.msg+e.para).toLowerCase().includes(q)).slice(0,120); b.innerHTML=l.length?l.map(w=>`<div class="mail"><div class="row between"><b>${esc(w.para)} · ${esc(w.tel)}</b><a class="btn sm good" href="${w.link}" target="_blank" rel="noopener">Abrir no WhatsApp</a></div><div class="small muted">${fmtDT(w.data)} · ${esc(w.tipo)}</div><pre>${esc(w.msg)}</pre></div>`).join(''):'<div class="empty">Nenhuma mensagem.</div>'; }
   };
   draw();
 };
+
+function avisoEnvios(){
+  if(!window.CLOUD_ON) return `<div class="alert info">ℹ️ Na demonstração os envios são simulados e ficam registrados aqui.</div>`;
+  const on=typeof CFG!=='undefined'&&CFG.emailFunction;
+  return `<div class="alert ${on?'good':'warn'}">${on?'✉️ <b>E-mails automáticos ativos</b>: cada e-mail mostra se foi <b>Enviado</b> ou se <b>Falhou</b>.':'✉️ <b>E-mails automáticos ainda não ativados.</b> O sistema já gera os avisos (crediário, estoque, contas, fechamento do mês, contabilidade) e registra aqui, mas eles só saem de verdade depois de ativar o envio (etapa 5 do guia).'}<br>💬 <b>WhatsApp:</b> as mensagens ficam prontas aqui e no financeiro — toque em <b>Abrir no WhatsApp</b> e depois em enviar.</div>`;
+}
 
 /* ============ Produtos ============ */
 const TRADICOES = ['Universal','Budismo','Hinduísmo','Umbanda e Candomblé','Católica','Esotérica','Xamanismo','Espiritismo','Wicca','Judaica','Islâmica'];
