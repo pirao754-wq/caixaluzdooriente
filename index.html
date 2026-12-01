@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612011627">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612011650">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -251,7 +251,7 @@ const store = {
 function loadDB(){ const raw=store.get(APP.key); if(raw){ try{ DB=JSON.parse(raw); }catch(e){ DB=null; } } if(!DB){ DB=seedDB(); saveDB(); } migrate(); }
 function saveDB(){ if(window.CLOUD_ON){ if(DB&&ME&&CL.sess) cloudSave(); return; } if(!store.set(APP.key, JSON.stringify(DB)) && !saveDB._warned){ saveDB._warned=true; toast('Não foi possível salvar no navegador (espaço cheio ou bloqueado). Os dados ficam só nesta aba.','bad'); } }
 function migrate(){ const def={emails:[],whats:[],audit:[],vales:[],notif:{},reservas:{},precoHist:[],inventarios:[],campanhas:[],promos:[],cupons:[],fiscal:[],nfMap:{},notasEntrada:[]}; for(const k in def) if(DB[k]==null) DB[k]=def[k];
-  const C=DB.config; if(!C.pix) C.pix={tipo:'email',chave:'pix@luzdooriente.com.br',nome:'Luz do Oriente',cidade:'Blumenau'}; if(C.diasAviso==null) C.diasAviso=5; if(!C.msgCrediario) C.msgCrediario=MSG_CRED_PADRAO; C.msgCrediario=C.msgCrediario.replace('vence {quando} ({vencimento}).','{situacao}.'); if(!C.contabilidade) C.contabilidade={nome:'Escritório de contabilidade',email:'fiscal@contabilidade.com.br',envioAuto:true}; }
+  const C=DB.config; if(!C) return; if(!C.pix) C.pix={tipo:'email',chave:'pix@luzdooriente.com.br',nome:'Luz do Oriente',cidade:'Blumenau'}; if(C.diasAviso==null) C.diasAviso=5; if(!C.msgCrediario) C.msgCrediario=MSG_CRED_PADRAO; C.msgCrediario=C.msgCrediario.replace('vence {quando} ({vencimento}).','{situacao}.'); if(!C.contabilidade) C.contabilidade={nome:'Escritório de contabilidade',email:'fiscal@contabilidade.com.br',envioAuto:true}; }
 const MSG_CRED_PADRAO='Olá, {nome}! Aqui é da Luz do Oriente ✨\nPassando para lembrar que a parcela {parcela} do seu crediário {situacao}.\n\nValor: {valor}\n\nPara pagar por Pix:\nChave: {chave}\nFavorecido: {recebedor}\n\nPix copia e cola (já com o valor certinho):\n{copiaecola}\n\nDepois de pagar, é só responder com o comprovante. Gratidão! 🙏';
 function crc16(s){ let c=0xFFFF; for(let i=0;i<s.length;i++){ c^=s.charCodeAt(i)<<8; for(let j=0;j<8;j++){ c=(c&0x8000)?((c<<1)^0x1021):(c<<1); c&=0xFFFF; } } return c.toString(16).toUpperCase().padStart(4,'0'); }
 const semAcento = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9 ]/g,'').toUpperCase().trim();
@@ -445,7 +445,7 @@ const CL = { url:String(CFG.supabaseUrl||'').replace(/\/+$/,''), key:CFG.supabas
 const ARR_COLS=['users','categorias','fornecedores','produtos','depositos','movs','clientes','vendas','caixas','receber','pagar','compras','cupons','promos','campanhas','vales','emails','whats','audit','precoHist','inventarios','fiscal','notasEntrada'];
 const OBJ_COLS=['config','perfis','notif','nfMap','concil'];
 const LOG_COLS=new Set(['emails','whats','audit']);
-const POOL_SIZE={venda:5,compra:2,vale:2};
+const POOL_SIZE={venda:3}; /* reserva só de números de venda, nos aparelhos que vendem (para vender sem internet) */
 
 /* ---------- armazenamento local grande (IndexedDB) ---------- */
 const IDB={ _db:null,
@@ -480,9 +480,11 @@ async function clSignup(email,senha){ const d=await clFetch('/auth/v1/signup',{m
 const clRpc=(fn,args={})=>clFetch('/rest/v1/rpc/'+fn,{method:'POST',body:args});
 
 /* ---------- numeração sem repetição (com reserva para usar sem internet) ---------- */
-async function poolFill(k){ const n=POOL_SIZE[k]||2; const last=+(await clRpc('reservar_numeros',{p_nome:k,p_qtd:n})); CL.pool[k]=(CL.pool[k]||[]).concat(Array.from({length:n},(_,i)=>last-n+1+i)); cacheSave(); }
-async function cloudNextNum(k){ CL.pool[k]=CL.pool[k]||[]; if(!CL.pool[k].length){ try{ await poolFill(k); }catch(e){ if(!e.offline) throw e; } }
-  if(CL.pool[k].length){ const v=CL.pool[k].shift(); if(CL.pool[k].length<2) poolFill(k).catch(()=>{}); cacheSave(); return v; }
+async function poolFill(k){ const n=POOL_SIZE[k]||0; if(!n) return; const last=+(await clRpc('reservar_numeros',{p_nome:k,p_qtd:n})); CL.pool[k]=(CL.pool[k]||[]).concat(Array.from({length:n},(_,i)=>last-n+1+i)); cacheSave(); }
+async function cloudNextNum(k){ CL.pool[k]=CL.pool[k]||[];
+  if(CL.pool[k].length){ const v=CL.pool[k].shift(); cacheSave(); if(POOL_SIZE[k]&&CL.pool[k].length<2) poolFill(k).catch(()=>{}); return v; }
+  try{ const v=+(await clRpc('reservar_numeros',{p_nome:k,p_qtd:1})); if(POOL_SIZE[k]) poolFill(k).catch(()=>{}); return v; }
+  catch(e){ if(!e.offline) throw e; }
   return 9000000+Math.floor(Math.random()*999999); /* sem internet e sem reserva: número provisório único */ }
 
 /* ---------- sincronização ---------- */
@@ -499,7 +501,7 @@ function cloudDiff(){
 }
 function rebuildEstoque(){ const e={}; DB.depositos.forEach(d=>e[d.id]={}); for(let i=DB.movs.length-1;i>=0;i--){ const m=DB.movs[i]; (e[m.dep]=e[m.dep]||{}); e[m.dep][m.key]=r2((e[m.dep][m.key]||0)+(+m.qtd||0)); } DB.estoque=e; }
 function sortCols(){ const by=(c,dir)=>DB[c]&&DB[c].sort((a,b)=>dir*String(a.data||a.criadoEm||'').localeCompare(String(b.data||b.criadoEm||''))); by('vendas',1); by('caixas',1); ['movs','audit','emails','whats','precoHist','fiscal'].forEach(c=>by(c,-1)); }
-function applyRows(rows){
+function applyRows(rows,final=true){
   let changed=0; const maps={}, del={};
   const mapOf=c=>{ if(!maps[c]){ DB[c]=DB[c]||[]; const m=new Map(); DB[c].forEach((x,i)=>{ if(x) m.set(String(x.id),i); }); maps[c]=m; } return maps[c]; };
   rows.forEach(r=>{ const k=recKey(r.colecao,r.id); if(CL.outbox[k]) return; /* alteração local pendente ganha */
@@ -509,17 +511,18 @@ function applyRows(rows){
     if(i!=null) DB[c][i]=r.dados; else { m.set(String(r.id),DB[c].length); DB[c].push(r.dados); }
     CL.snap[k]=JSON.stringify(r.dados); changed++; });
   for(const c in del) DB[c]=DB[c].filter(x=>!del[c].has(String(x.id)));
-  if(changed){ sortCols(); migrate(); rebuildEstoque(); CL.idx={}; }
+  if(changed&&final) finishApply();
   return changed;
 }
+function finishApply(){ sortCols(); migrate(); rebuildEstoque(); CL.idx={}; }
 async function cloudPull(full=false){
   if(CL.pulling||!CL.sess) return 0; CL.pulling=true; let total=0;
   try{
     const since=(!full&&CL.last)?new Date(new Date(CL.last).getTime()-5000).toISOString():null;
     let off=0, maxTs=CL.last; const PG=1000;
     while(true){ const q=`/rest/v1/registros?select=colecao,id,dados,excluido,atualizado_em${since?'&atualizado_em=gte.'+encodeURIComponent(since):''}${since?'':'&excluido=is.false'}&order=atualizado_em.asc,colecao.asc,id.asc&limit=${PG}&offset=${off}`;
-      const rows=await clFetch(q); if(!Array.isArray(rows)) break; total+=applyRows(rows); rows.forEach(r=>{ if(!maxTs||r.atualizado_em>maxTs) maxTs=r.atualizado_em; }); if(rows.length<PG) break; off+=PG; }
-    CL.last=maxTs; if(total) cacheSave();
+      const rows=await clFetch(q); if(!Array.isArray(rows)) break; total+=applyRows(rows,false); rows.forEach(r=>{ if(!maxTs||r.atualizado_em>maxTs) maxTs=r.atualizado_em; }); if(rows.length<PG) break; off+=PG; }
+    CL.last=maxTs; if(total){ finishApply(); cacheSave(); }
   } finally { CL.pulling=false; }
   return total;
 }
@@ -550,7 +553,7 @@ function cloudTick(){ if(!CL.sess||!ME) return; checkAcesso().then(ok=>{ if(ok) 
 function cloudTick2(){ if(!CL.sess||!ME) return; cloudPush().then(()=>cloudPull()).then(n=>{ if(n&&ME){ ME=DB.users.find(u=>u.auth_id===CL.sess.user.id)||ME; if(!ME.ativo){ toast('Seu acesso foi bloqueado pelo administrador.','bad'); return cloudLogout(); } const busy=document.querySelector('.ov')||ROUTE.r==='pdv'||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)); if(!busy&&document.getElementById('content')) rerender(); else refreshTop(); } }).catch(()=>{}); }
 
 /* ---------- telas de acesso ---------- */
-function loginShell(inner){ document.body.innerHTML=`<div class="login"><div class="card"><div class="logo"><img src="${LOGO_SRC()}" alt="Luz do Oriente — Loja Esotérica"></div>${inner}</div></div>`; }
+function loginShell(inner){ const tb=document.querySelector('.toast-box'); document.body.innerHTML=`<div class="login"><div class="card"><div class="logo"><img src="${LOGO_SRC()}" alt="Luz do Oriente — Loja Esotérica"></div>${inner}</div></div>`; if(tb) document.body.appendChild(tb); }
 function cfgErro(){ loginShell(`<h2>Configuração pendente</h2><p class="small">O arquivo <b>config.js</b> ainda não tem os dados do Supabase (Project URL e anon key). Abra o config.js, cole os dois valores e publique de novo. O passo a passo está no guia de publicação.</p>`); }
 function cloudLogin(msg=''){
   loginShell(`<h2 class="center" style="margin-bottom:2px">Sistema de Gestão</h2><p class="center muted small" style="margin-top:0">Entre com seu e-mail e senha</p>${msg?`<div class="alert warn small">${msg}</div>`:''}
@@ -599,7 +602,7 @@ async function cloudStart(){
   audit('Login',''); saveDB();
   runAutomations(); afterLogin();
   clearInterval(CL.timer); CL.timer=setInterval(cloudTick,15000);
-  Object.keys(POOL_SIZE).forEach(k=>{ if(!(CL.pool[k]||[]).length) poolFill(k).catch(()=>{}); });
+  if(can('pdv','criar')&&!(CL.pool.venda||[]).length) poolFill('venda').catch(()=>{});
 }
 async function cloudBoot(){
   if(!CFG_OK) return cfgErro();
