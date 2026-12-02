@@ -7,7 +7,7 @@ window.LDO_CONFIG = {
 
   // E-mails da loja pelo Gmail (Google Apps Script): cole entre as aspas o link
   // do "App da Web" (termina em /exec). Envia só para o e-mail da loja.
-  emailScript: "",
+  emailScript: "https://script.google.com/macros/s/AKfycbxwqitnQ7kNad4qQS42SB1_mERK3k5crMsHCOxzSeEle7zlZNAIjW8A2hjF9jwsgc06Mw/exec",
   emailToken: "c23c0984164474eb98ee9fc7",
 
   // Envio para clientes via Resend + domínio (etapa opcional do guia). Deixe false até configurar.
