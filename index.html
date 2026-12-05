@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612031039">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612042242">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -251,7 +251,7 @@ const store = {
 function loadDB(){ const raw=store.get(APP.key); if(raw){ try{ DB=JSON.parse(raw); }catch(e){ DB=null; } } if(!DB){ DB=seedDB(); saveDB(); } migrate(); }
 function saveDB(){ if(window.CLOUD_ON){ if(DB&&ME&&CL.sess) cloudSave(); return; } if(!store.set(APP.key, JSON.stringify(DB)) && !saveDB._warned){ saveDB._warned=true; toast('Não foi possível salvar no navegador (espaço cheio ou bloqueado). Os dados ficam só nesta aba.','bad'); } }
 function migrate(){ const def={emails:[],whats:[],audit:[],vales:[],notif:{},reservas:{},precoHist:[],inventarios:[],campanhas:[],promos:[],cupons:[],fiscal:[],nfMap:{},notasEntrada:[]}; for(const k in def) if(DB[k]==null) DB[k]=def[k];
-  const C=DB.config; if(!C) return; if(!C.pix) C.pix={tipo:'email',chave:'pix@luzdooriente.com.br',nome:'Luz do Oriente',cidade:'Blumenau'}; if(C.diasAviso==null) C.diasAviso=5; if(!C.avisoCats){ const cv=(DB.categorias||[]).find(c=>/vela/i.test(c.nome)); C.avisoCats=cv?[cv.id]:[]; } if(C.avisoCatMin==null) C.avisoCatMin=5; if(C.whatsNotif==null) C.whatsNotif=''; if(C.avisoAniver==null) C.avisoAniver=true; if(!C.msgAniver) C.msgAniver=MSG_ANIV_PADRAO; if(!C.msgCrediario) C.msgCrediario=MSG_CRED_PADRAO; C.msgCrediario=C.msgCrediario.replace('vence {quando} ({vencimento}).','{situacao}.'); if(!C.contabilidade) C.contabilidade={nome:'Escritório de contabilidade',email:'fiscal@contabilidade.com.br',envioAuto:true}; }
+  const C=DB.config; if(!C) return; if(!C.pix) C.pix={tipo:'email',chave:'pix@luzdooriente.com.br',nome:'Luz do Oriente',cidade:'Blumenau'}; if(C.diasAviso==null) C.diasAviso=5; if(!C.avisoCats){ const cv=(DB.categorias||[]).find(c=>/vela/i.test(c.nome)); C.avisoCats=cv?[cv.id]:[]; } if(C.avisoCatMin==null) C.avisoCatMin=5; if(typeof waConf==='function') waConf(); if(C.whatsNotif==null) C.whatsNotif=''; if(C.avisoAniver==null) C.avisoAniver=true; if(!C.msgAniver) C.msgAniver=MSG_ANIV_PADRAO; if(!C.msgCrediario) C.msgCrediario=MSG_CRED_PADRAO; C.msgCrediario=C.msgCrediario.replace('vence {quando} ({vencimento}).','{situacao}.'); if(!C.contabilidade) C.contabilidade={nome:'Escritório de contabilidade',email:'fiscal@contabilidade.com.br',envioAuto:true}; }
 const MSG_ANIV_PADRAO='Feliz aniversário, {nome}! 🎂✨\n\nToda a equipe da {loja} deseja a você um novo ciclo cheio de luz, proteção e boas energias.\n\nVenha comemorar com a gente — será um prazer receber você! 🙏';
 const ehAniversario=(nasc,t)=>{ if(!nasc||nasc.length<10) return false; const md=nasc.slice(5,10), tm=t.slice(5,10); if(md===tm) return true; const y=+t.slice(0,4); const bis=(y%4===0&&y%100!==0)||y%400===0; return md==='02-29'&&tm==='02-28'&&!bis; };
 function msgAniver(c){ const C=DB.config; const nome=(c.nome||'').split(' ')[0]; const texto=(C.msgAniver||MSG_ANIV_PADRAO).replace(/\{nome\}/g,nome).replace(/\{loja\}/g,(C.empresa&&C.empresa.fantasia)||'Luz do Oriente'); return {assunto:`Feliz aniversário, ${nome}! 🎂`,texto}; }
@@ -901,6 +901,7 @@ const NAV = [
   {r:'financeiro',l:'Financeiro',i:'📊',m:'financeiro'},
   {r:'relatorios',l:'Relatórios',i:'📑',m:'relatorios'},
   {r:'metas',l:'Metas da loja',i:'🎯',m:'dashboard',adm:1},
+  {r:'whatsfin',l:'WhatsApp Financeiro',i:'💬',m:'financeiro'},
   {r:'marketing',l:'Marketing e promoções',i:'✨',m:'marketing'},
   {r:'funcionarios',l:'Funcionários e permissões',i:'🔐',m:'funcionarios'},
   {r:'fiscal',l:'Fiscal e documentos',i:'📄',m:'fiscal'},
@@ -1043,9 +1044,9 @@ function runAutomations(){
   if(pv.length && onceKey('pagar:'+t)) sendEmail({assunto:`💸 ${pv.length} conta(s) vencida(s) ou próximas do vencimento`,tipo:'Financeiro',corpo:pv.map(p=>`• ${p.descricao} — ${money(p.valor)} — vence ${fmtD(p.vencimento)}${p.vencimento<t?' (VENCIDA)':''}`).join('\n')});
   // crediário: aviso 5 dias antes (e-mail + WhatsApp ao cliente)
   const DA=+DB.config.diasAviso||5;
-  if(DB.config.aviso5dias) DB.receber.filter(r=>r.origem==='crediario'&&statusReceber(r)!=='pago'&&!r.estornado).forEach(r=>{ const d=daysBetween(t,r.vencimento); if(d>=0&&d<=DA&&onceKey('parc5:'+r.id)){ const c=cliById(r.clienteId); if(!c) return; const m=msgCrediario(r,c); if(c.email) sendEmail({para:c.email,assunto:m.assunto,corpo:m.texto,tipo:'Cobrança crediário'}); if(c.whats) sendWhats({para:c.nome,tel:c.whats,msg:m.texto,tipo:'Cobrança crediário'}); r.avisadoEm=nowISO(); } });
+  if(DB.config.aviso5dias) DB.receber.filter(r=>r.origem==='crediario'&&statusReceber(r)!=='pago'&&!r.estornado).forEach(r=>{ const d=daysBetween(t,r.vencimento); if(d>=0&&d<=DA&&onceKey('parc5:'+r.id)){ const c=cliById(r.clienteId); if(!c) return; const m=msgCrediario(r,c); if(c.email) sendEmail({para:c.email,assunto:m.assunto,corpo:m.texto,tipo:'Cobrança crediário'}); if(c.whats&&!c.whatsOptOut&&!waAuto('cob')) sendWhats({para:c.nome,tel:c.whats,msg:m.texto,tipo:'Cobrança crediário'}); r.avisadoEm=nowISO(); } });
   // aniversário: mensagem automática ao cliente (só quem autorizou receber mensagens)
-  if(DB.config.avisoAniver){ const ani=DB.clientes.filter(c=>!c.inativo&&c.tipo!=='PJ'&&ehAniversario(c.nasc,t)); ani.forEach(c=>{ if(!c.consente||!onceKey('aniv:'+t.slice(0,4)+':'+c.id)) return; const m=msgAniver(c); if(c.email) sendEmail({para:c.email,assunto:m.assunto,corpo:m.texto,tipo:'Aniversário'}); if(c.whats) sendWhats({para:c.nome,tel:c.whats,msg:m.texto,tipo:'Aniversário'}); });
+  if(DB.config.avisoAniver){ const ani=DB.clientes.filter(c=>!c.inativo&&c.tipo!=='PJ'&&ehAniversario(c.nasc,t)); ani.forEach(c=>{ if(!c.consente||!onceKey('aniv:'+t.slice(0,4)+':'+c.id)) return; const m=msgAniver(c); if(c.email) sendEmail({para:c.email,assunto:m.assunto,corpo:m.texto,tipo:'Aniversário'}); if(c.whats&&!c.whatsOptOut&&!waAuto('aniv')) sendWhats({para:c.nome,tel:c.whats,msg:m.texto,tipo:'Aniversário'}); });
     if(ani.length&&onceKey('anivres:'+t)) sendEmail({assunto:`🎂 ${ani.length} aniversariante(s) hoje`,tipo:'Aniversário',corpo:'Clientes fazendo aniversário hoje:\n\n'+ani.map(c=>`• ${c.nome}${c.whats?' — '+c.whats:''}${c.consente?' (mensagem enviada)':' (não autorizou mensagens)'}`).join('\n')+'\n\nAs mensagens de WhatsApp ficam prontas em E-mails e avisos › WhatsApp.'}); }
   // parcelas atrasadas (resumo para a loja)
   const atr=DB.receber.filter(r=>statusReceber(r)==='atrasado'); if(atr.length && onceKey('atraso:'+t)) sendEmail({assunto:`⛔ ${atr.length} parcela(s) de crediário em atraso`,tipo:'Financeiro',corpo:atr.map(r=>`• ${(cliById(r.clienteId)||{}).nome||'—'} — parcela ${r.parcela} — ${money(r.valor-(r.recebido||0))} — venceu ${fmtD(r.vencimento)}`).join('\n')});
@@ -1667,12 +1668,14 @@ async function needPerm(motivo){ if(can('pdv','cancelar')) return ME; return awa
 async function cancelarVenda(v){
   if(DB.receber.some(r=>r.vendaId===v.id&&(r.recebido||0)>0)){ toast('Há parcelas de crediário já recebidas. Faça uma devolução em vez de cancelar.','bad'); return; }
   if(v.devolucoes.length){ toast('Venda com devolução registrada não pode ser cancelada.','bad'); return; }
+  const vpsV=DB.vales.filter(x=>x.tipo==='presente'&&x.vendaId===v.id&&!x.cancelado); if(vpsV.some(x=>x.saldo<x.valor-0.004)){ toast('Esta venda tem vale-presente que já foi usado. Não é possível cancelar.','bad'); return; }
   const a=await needPerm('Cancelar a venda #'+v.num); if(!a) return;
   const mot=await confirmBox(`Cancelar a venda <b>#${v.num}</b> de ${money(v.total)}? O estoque volta, as parcelas são excluídas e o vale/cupom é estornado.`,{danger:true,ok:'Cancelar venda',input:'Justificativa'}); if(!mot) return;
   v.itens.forEach(i=>stockForSale(i.key,i.qtd,'cancelamento','Cancelamento venda #'+v.num,v.id,+1));
   DB.receber=DB.receber.filter(r=>r.vendaId!==v.id);
   v.pagamentos.filter(p=>p.forma==='vale').forEach(p=>{ const vl=DB.vales.find(x=>x.codigo===p.voucher); if(vl) vl.saldo=r2(vl.saldo+p.valor); });
   if(v.cupom){ const c=DB.cupons.find(x=>x.codigo===v.cupom); if(c&&c.usos>0) c.usos--; }
+  vpsV.forEach(x=>{ x.cancelado=true; x.motivoCancel='Venda #'+v.num+' cancelada'; });
   if(v.clienteId){ const c=cliById(v.clienteId); if(c) c.pontos=Math.max(0,(c.pontos||0)-(v.pontos||0)); }
   const din=sum(v.pagamentos.filter(p=>p.forma==='dinheiro'),p=>p.valor)-v.troco; const cxV=DB.caixas.find(c=>c.id===v.caixaId);
   if(din>0 && cxV && cxV.fechamento){ const my=myOpenCaixa(); if(my) my.movs.push({id:uid(),tipo:'devolucao',valor:r2(din),motivo:'Estorno cancelamento venda #'+v.num,data:nowISO(),userId:ME.id}); }
@@ -1765,7 +1768,7 @@ function clienteForm(orig,onSaved){
     <label class="f"><span id="docl">${c.tipo==='PJ'?'CNPJ':'CPF'} *</span>${inp('doc',c.doc,'inputmode="numeric"')}</label>
     <label class="f">Nascimento<input type="date" class="in" name="nasc" value="${c.nasc||''}"></label><label class="f">Telefone${inp('tel',c.tel,'inputmode="tel"')}</label><label class="f">WhatsApp${inp('whats',c.whats,'inputmode="tel"')}</label><label class="f">E-mail${inp('email',c.email,'type="email"')}</label></div></fieldset>
     <fieldset><legend>Endereço</legend><div class="fgrid"><label class="f">CEP <span class="tiny muted" id="cepst">preenche o endereço sozinho</span>${inp('cep',c.end.cep,'inputmode="numeric" maxlength="9" placeholder="00000-000"')}</label><label class="f s2">Rua${inp('rua',c.end.rua)}</label><label class="f">Número${inp('num',c.end.num)}</label><label class="f">Complemento${inp('comp',c.end.comp)}</label><label class="f">Bairro${inp('bairro',c.end.bairro)}</label><label class="f">Cidade${inp('cidade',c.end.cidade)}</label><label class="f">UF${inp('uf',c.end.uf,'maxlength="2"')}</label></div></fieldset>
-    <fieldset><legend>Relacionamento</legend><div class="fgrid">${canLim?`<label class="f">Limite do cartão da loja / crediário (R$)${nin('limite',c.limite)}</label>`:''}<label class="f">Melhor dia de vencimento${sel('diaVenc',[['','— sem preferência —'],...Array.from({length:28},(_,i)=>[String(i+1),'Dia '+(i+1)])],String(c.diaVenc||''))}</label><label class="chk s3"><input type="checkbox" name="consente" ${c.consente?'checked':''}> Cliente autoriza receber avisos e promoções por e-mail e WhatsApp (LGPD)</label><label class="f s4">Observações<textarea class="in" name="obs">${esc(c.obs)}</textarea></label></div></fieldset></form>`,
+    <fieldset><legend>Relacionamento</legend><div class="fgrid">${canLim?`<label class="f">Limite do cartão da loja / crediário (R$)${nin('limite',c.limite)}</label>`:''}<label class="f">Melhor dia de vencimento${sel('diaVenc',[['','— sem preferência —'],...Array.from({length:28},(_,i)=>[String(i+1),'Dia '+(i+1)])],String(c.diaVenc||''))}</label><label class="chk s3"><input type="checkbox" name="consente" ${c.consente?'checked':''}> Cliente autoriza receber avisos e promoções por e-mail e WhatsApp (LGPD)</label><label class="chk s2"><input type="checkbox" name="whatsOptOut" ${c.whatsOptOut?'checked':''}> Cliente pediu para <b>não receber</b> mensagens automáticas no WhatsApp</label><label class="f s4">Observações<textarea class="in" name="obs">${esc(c.obs)}</textarea></label></div></fieldset></form>`,
   foot:'<button class="btn" data-c>Cancelar</button><button class="btn pri" id="csave">Salvar</button>',onMount(el,mm){
     const f=$('#cf',el); f.tipo.onchange=()=>$('#docl',el).textContent=(f.tipo.value==='PJ'?'CNPJ':'CPF')+' *';
     f.doc.onblur=()=>f.doc.value=maskDoc(f.doc.value);
@@ -1776,7 +1779,7 @@ function clienteForm(orig,onSaved){
     f.cep.oninput=()=>{ if(onlyDigits(f.cep.value).length===8) buscaCep(); }; f.cep.onblur=buscaCep;
     $('[data-c]',el).onclick=mm.close;
     $('#csave',el).onclick=()=>{ const v=formVals(f); if(!v.nome){ toast('Informe o nome.','bad'); return; } const d=onlyDigits(v.doc); if(v.tipo==='PF'?!validCPF(d):!validCNPJ(d)){ toast((v.tipo==='PF'?'CPF':'CNPJ')+' inválido.','bad'); return; } if(DB.clientes.some(x=>x.id!==c.id&&onlyDigits(x.doc)===d)){ toast('Já existe cliente com esse documento.','bad'); return; } if(v.email&&!/^\S+@\S+\.\S+$/.test(v.email)){ toast('E-mail inválido.','bad'); return; }
-      Object.assign(c,{tipo:v.tipo,nome:v.nome,doc:maskDoc(d),nasc:v.nasc,tel:v.tel,whats:v.whats,email:v.email,consente:v.consente,obs:v.obs,diaVenc:v.diaVenc?+v.diaVenc:null,end:{cep:v.cep,rua:v.rua,num:v.num,comp:v.comp,bairro:v.bairro,cidade:v.cidade,uf:v.uf.toUpperCase()}}); if(canLim) c.limite=v.limite;
+      Object.assign(c,{tipo:v.tipo,nome:v.nome,doc:maskDoc(d),nasc:v.nasc,tel:v.tel,whats:v.whats,email:v.email,consente:v.consente,whatsOptOut:v.whatsOptOut,obs:v.obs,diaVenc:v.diaVenc?+v.diaVenc:null,end:{cep:v.cep,rua:v.rua,num:v.num,comp:v.comp,bairro:v.bairro,cidade:v.cidade,uf:v.uf.toUpperCase()}}); if(canLim) c.limite=v.limite;
       if(orig){ const i=DB.clientes.findIndex(x=>x.id===c.id); DB.clientes[i]=c; } else DB.clientes.push(c);
       audit(orig?'Cliente editado':'Cliente cadastrado',c.nome); saveDB(); mm.close(); toast('Cliente salvo.','good'); onSaved&&onSaved(c); };
   }});
@@ -2467,10 +2470,14 @@ function mkVales(b,draw){ const f={q:'',st:''};
 function valeDetalhe(v){ const s=valeStatus(v); const usos=DB.vendas.filter(x=>x.pagamentos.some(p=>p.voucher===v.codigo));
   modal({title:(v.tipo==='presente'?'🎁 Vale-presente ':'🎟 Vale-compra ')+esc(v.codigo),body:`<div class="grid g3"><div class="card flat kpi"><div class="lbl">Valor</div><div class="val">${money(v.valor)}</div></div><div class="card flat kpi"><div class="lbl">Saldo</div><div class="val">${money(v.saldo)}</div></div><div class="card flat kpi"><div class="lbl">Situação</div><div class="val" style="font-size:16px"><span class="b ${s[0]}">${s[1]}</span></div></div></div>
     <div class="small" style="margin-top:10px">${v.origem?'Origem: '+esc(v.origem)+'<br>':''}Emitido em ${fmtD(v.criadoEm)}${v.vendaNum?' (venda #'+v.vendaNum+')':''}${v.validade?' · válido até '+fmtD(v.validade):''}${v.para?'<br>Para: '+esc(v.para):''}${v.de?' · De: '+esc(v.de):''}${v.msg?'<br><i>“'+esc(v.msg)+'”</i>':''}</div>
-    <h4 style="margin-top:12px">Usos</h4>${table([{h:'Venda',f:x=>'#'+x.num},{h:'Data',f:x=>fmtDT(x.data)},{h:'Valor usado',num:1,f:x=>money(sum(x.pagamentos.filter(p=>p.voucher===v.codigo),p=>p.valor))}],usos,{empty:'Ainda não foi usado.'})}`,
-    foot:`${isAdmin()&&!v.cancelado&&v.saldo>0?'<button class="btn danger" id="vcan">Cancelar vale</button>':''}<div class="grow"></div>${v.tipo==='presente'?'<button class="btn pri" id="vre">🖨 Reimprimir</button>':''}`,onMount(el,m){
+    ${!valePodeExcluir(v)&&!v.cancelado?'<div class="small muted" style="margin-top:6px">Este vale já foi usado, por isso não pode ser excluído (o histórico precisa ficar). Se necessário, use “Cancelar vale”.</div>':''}<h4 style="margin-top:12px">Usos</h4>${table([{h:'Venda',f:x=>'#'+x.num},{h:'Data',f:x=>fmtDT(x.data)},{h:'Valor usado',num:1,f:x=>money(sum(x.pagamentos.filter(p=>p.voucher===v.codigo),p=>p.valor))}],usos,{empty:'Ainda não foi usado.'})}`,
+    foot:`${valePodeExcluir(v)&&(isAdmin()||can('marketing','cancelar'))?'<button class="btn danger" id="vdel">🗑 Excluir vale</button>':''}${isAdmin()&&!v.cancelado&&v.saldo>0?'<button class="btn danger" id="vcan">Cancelar vale</button>':''}<div class="grow"></div>${v.tipo==='presente'?'<button class="btn pri" id="vre">🖨 Reimprimir</button>':''}`,onMount(el,m){
       const re=$('#vre',el); if(re) re.onclick=()=>{ m.close(); valePresenteImprimir([v]); };
+      const dl=$('#vdel',el); if(dl) dl.onclick=async()=>{ const mot=await confirmBox(`Excluir o ${v.tipo==='presente'?'vale-presente':'vale-compra'} <b>${esc(v.codigo)}</b> de ${money(v.valor)}?<br><span class="small">Ele some da lista e o código deixa de funcionar. Use para vales emitidos por engano.${v.vendaNum?' A venda #'+v.vendaNum+' continua registrada: se o cliente desistiu, cancele também a venda.':''}</span>`,{ok:'Excluir vale',danger:true,input:'Motivo da exclusão'}); if(!mot) return;
+        DB.vales=DB.vales.filter(x=>x!==v); audit('Vale excluído',`${v.codigo} — ${money(v.valor)}${v.para?' — para '+v.para:''}${v.vendaNum?' — venda #'+v.vendaNum:''} — motivo: ${mot}`); saveDB(); m.close(); toast('Vale excluído.','good'); if(ROUTE.r==='marketing') rerender(); };
       const c=$('#vcan',el); if(c) c.onclick=async()=>{ const mot=await confirmBox('Cancelar o vale <b>'+esc(v.codigo)+'</b>? O saldo de '+money(v.saldo)+' deixa de valer.',{ok:'Cancelar vale',danger:true,input:'Motivo'}); if(!mot) return; v.cancelado=true; audit('Vale cancelado',v.codigo+' — saldo '+money(v.saldo)+' — '+mot); saveDB(); m.close(); toast('Vale cancelado.','good'); if(ROUTE.r==='marketing') rerender(); }; }}); }
+
+function valePodeExcluir(v){ return !DB.vendas.some(x=>x.pagamentos.some(p=>p.voucher===v.codigo))&&v.saldo>=v.valor-0.004; }
 
 /* =========================================================
    METAS DA LOJA — mensais (obrigatórias) e anual (soma automática)
@@ -2536,6 +2543,132 @@ function metaEvolucao(el,labels,real,ritmo){
   el.innerHTML=`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img"><g class="grid">${grid}</g><polyline points="${rp}" fill="none" stroke="#a59fb3" stroke-width="2" stroke-dasharray="5 4"/>${rv?`<polyline points="${rv}" fill="none" stroke="var(--gold, #c9a227)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`:''}${xl}${hits}</svg><div class="legend"><span><i style="background:var(--gold, #c9a227)"></i>Vendido acumulado</span><span><i style="background:#a59fb3"></i>Ritmo para bater a meta</span></div></div>`;
   bindTips(el);
 }
+
+/* =========================================================
+   WHATSAPP FINANCEIRO — integração com a WhatsApp Business Cloud API (Meta)
+   O envio real acontece no servidor (Supabase Edge Function "whatsapp").
+   Aqui ficam: configuração, aniversariantes, cobranças, envio manual e histórico.
+   ========================================================= */
+const WA_TEXTOS_PADRAO={
+  aniversario:'Olá, {{nome}}!\n\nHoje é um dia especial! Desejamos a você um feliz aniversário, com muita saúde, felicidade e realizações.\n\nÉ um prazer ter você conosco!\nParabéns!',
+  lembrete:'Olá, {{nome}}! Tudo bem?\n\nPassando para lembrar que você possui um pagamento no valor de R$ {{valor}} com vencimento em {{data}}.\n\nPara evitar atrasos, não deixe de realizar o pagamento.\nSe precisar de ajuda, estamos à disposição!',
+  vence_hoje:'Olá, {{nome}}! Tudo bem?\n\nHoje, {{data}}, vence o seu pagamento no valor de R$ {{valor}}.\n\nSe você já pagou, por favor desconsidere esta mensagem. Se precisar de ajuda, estamos à disposição!',
+  atraso:'Olá, {{nome}}! Tudo bem?\n\nIdentificamos que o pagamento no valor de R$ {{valor}}, com vencimento em {{data}}, ainda está em aberto.\n\nSe você já pagou, por favor desconsidere esta mensagem. Se precisar de ajuda ou quiser combinar o pagamento, é só responder.'};
+const WA_MODELOS_PADRAO={aniversario:{nome:'feliz_aniversario',idioma:'pt_BR',params:['nome'],cat:'Marketing'},lembrete:{nome:'lembrete_vencimento',idioma:'pt_BR',params:['nome','valor','data'],cat:'Utilidade'},vence_hoje:{nome:'vencimento_hoje',idioma:'pt_BR',params:['nome','valor','data'],cat:'Utilidade'},atraso:{nome:'pagamento_em_atraso',idioma:'pt_BR',params:['nome','valor','data'],cat:'Utilidade'}};
+const WA_NOMES={aniversario:'🎂 Aniversário',lembrete:'🔔 Lembrete antes do vencimento',vence_hoje:'📅 Vence hoje',atraso:'⚠️ Pagamento em atraso'};
+const WA_TIPOS={aniversario:'Aniversário',cobranca_lembrete:'Lembrete de vencimento',cobranca_vence_hoje:'Vence hoje',cobranca_atraso:'Atraso',descadastro:'Pedido para sair'};
+function waConf(){ const C=DB.config; C.wa=C.wa||{}; const w=C.wa;
+  if(w.ativo==null) w.ativo=false; if(w.modoTeste==null) w.modoTeste=true; if(w.numeroTeste==null) w.numeroTeste='';
+  w.aniv={ativo:true,hora:9,...(w.aniv||{})}; w.cob={ativo:true,dias:[5,2,0,-1],hora:9,...(w.cob||{})};
+  w.modelos={...WA_MODELOS_PADRAO,...(w.modelos||{})}; Object.keys(WA_MODELOS_PADRAO).forEach(k=>w.modelos[k]={...WA_MODELOS_PADRAO[k],...w.modelos[k]});
+  w.textos={...WA_TEXTOS_PADRAO,...(w.textos||{})}; return w; }
+function waAuto(k){ const w=(DB.config||{}).wa; return !!(window.CLOUD_ON&&w&&w.ativo&&!w.modoTeste&&w[k]&&w[k].ativo); }
+const waTexto=(k,v)=>(waConf().textos[k]||'').replace(/\{\{(\w+)\}\}/g,(_,x)=>v[x]??'');
+const waMeta=(k)=>{ const ps=waConf().modelos[k].params; return waConf().textos[k].replace(/\{\{(\w+)\}\}/g,(_,x)=>'{{'+(ps.indexOf(x)+1||'?')+'}}'); };
+const waFone=t=>{ let d=onlyDigits(t||''); if(d.length===10||d.length===11) d='55'+d; return d.length>=12&&d.length<=13?d:''; };
+const waModeloDaParcela=r=>{ const d=daysBetween(dISO(),r.vencimento); return d>0?'lembrete':d===0?'vence_hoje':'atraso'; };
+/* chamadas ao servidor (ou simulação na demonstração) */
+async function waApi(action,body={}){
+  if(!window.CLOUD_ON){ // demonstração: simula
+    await new Promise(r=>setTimeout(r,250));
+    if(action==='status') return {conectado:false,demo:true,motivo:'Versão de demonstração: o envio é simulado.'};
+    if(action==='enviar'){ const w=waConf(); const c=cliById(body.clienteId); if(!c) return {ok:false,erro:'Cliente não encontrado.'};
+      if(c.whatsOptOut) return {ok:false,erro:'Este cliente pediu para não receber mensagens.'};
+      if(body.parcelaId){ const p=DB.receber.find(r=>r.id===body.parcelaId); if(!p||['pago','estornado'].includes(statusReceber(p))) return {ok:false,erro:'Esta parcela já está paga ou não existe mais. Cobrança bloqueada.'}; }
+      const dest=w.modoTeste?waFone(w.numeroTeste):waFone(c.whats); if(!dest) return {ok:false,erro:w.modoTeste?'Modo de teste ligado e nenhum número de teste configurado.':'Cliente sem WhatsApp válido.'};
+      const row={id:uid(),criado_em:nowISO(),tipo:body.modelo==='aniversario'?'aniversario':'cobranca_'+body.modelo,origem:'manual',cliente_id:c.id,cliente_nome:c.nome,telefone:dest,modelo:w.modelos[body.modelo].nome,mensagem:waTexto(body.modelo,body.valores||{}),status:'enviado',meta_id:'wamid.DEMO'+uid(),teste:w.modoTeste,observacao:w.modoTeste?'modo de teste: enviado ao número de teste':'',usuario:ME.nome};
+      DB.waLogDemo=DB.waLogDemo||[]; DB.waLogDemo.unshift(row); saveDB(); return {ok:true,metaId:row.meta_id,teste:w.modoTeste,destino:dest}; }
+    if(action==='rotina') return {ok:true,aniversarios:0,cobrancas:0,falhas:0,duplicados:0,pulados:['demonstração: a rotina automática roda só na versão oficial']};
+    if(action==='historico') return (DB.waLogDemo||[]).slice(0,300);
+    return {}; }
+  if(action==='historico') return await clFetch('/rest/v1/whats_envios?select=*&order=criado_em.desc&limit=300');
+  try{ return await clFetch('/functions/v1/whatsapp',{method:'POST',body:{action,...body}}); }
+  catch(e){ return {ok:false,erro:/404|not found/i.test(e.message)?'A função "whatsapp" ainda não foi publicada no Supabase.':e.message}; } }
+/* envio manual com pré-visualização */
+function waEnviarModal({cliente,modelo,parcela=null,done}){ const w=waConf(); const c=cliente;
+  const v={nome:(c.nome||'').split(' ')[0]}; if(parcela){ v.valor=num(r2(parcela.valor-(parcela.recebido||0)),2); v.data=fmtD(parcela.vencimento); }
+  const ps=w.modelos[modelo].params;
+  modal({title:'Enviar pelo WhatsApp Financeiro',size:'narrow',body:`<div class="small"><b>${esc(c.nome)}</b> · ${esc(c.whats||'sem WhatsApp')}${w.modoTeste?`<div class="alert warn" style="margin-top:6px">🧪 <b>Modo de teste:</b> a mensagem vai para o número de teste (${esc(w.numeroTeste||'não configurado')}), não para o cliente.</div>`:''}</div>
+    <label class="f">Modelo${sel('wm',Object.keys(WA_NOMES).filter(k=>parcela?k!=='aniversario':k==='aniversario').map(k=>[k,WA_NOMES[k]]),modelo,'id="wam"')}</label>
+    <div class="fgrid" id="wap" style="grid-template-columns:1fr 1fr 1.2fr">${ps.map(p=>`<label class="f">${({nome:'Nome',valor:'Valor (R$)',data:'Vencimento'})[p]||p}<input class="in" data-wp="${p}" value="${esc(v[p]||'')}"></label>`).join('')}</div>
+    <div class="f">Pré-visualização<div id="wapv" style="background:#e7f7e3;border-radius:12px;padding:12px;white-space:pre-wrap;font-size:13px;margin-top:4px"></div></div>
+    <div class="tiny muted">Só os campos acima podem ser alterados: o restante do texto é o modelo aprovado pela Meta.</div>`,
+    foot:'<button class="btn" data-x>Cancelar</button><button class="btn good" id="waok">Confirmar envio</button>',onMount(el,m){ $('[data-x]',el).onclick=m.close;
+      let mk=modelo; const vals=()=>{ const o={}; $$('[data-wp]',el).forEach(i=>o[i.dataset.wp]=i.value.trim()); return o; };
+      const pv=()=>{ $('#wapv',el).textContent=waTexto(mk,vals()); }; $$('[data-wp]',el).forEach(i=>i.oninput=pv); pv();
+      $('#wam',el).onchange=e=>{ mk=e.target.value; pv(); };
+      $('#waok',el).onclick=async()=>{ const b=$('#waok',el); b.disabled=true; b.textContent='Enviando…';
+        const r=await waApi('enviar',{clienteId:c.id,modelo:mk,valores:vals(),parcelaId:parcela?parcela.id:null});
+        m.close(); audit('WhatsApp Financeiro — envio manual',`${WA_NOMES[mk]} para ${c.nome}: ${r.ok?'enviado'+(r.teste?' (teste)':''):'falhou — '+(r.erro||'')}`); saveDB();
+        if(r.ok) toast(`✅ Mensagem enviada${r.teste?' ao número de teste':''}.`,'good'); else toast('❌ '+(r.erro||'Falha no envio.'),'bad'); done&&done(r); }; }}); }
+
+PAGES.whatsfin=(el)=>{ const w=waConf(); const st=ROUTE.p&&ROUTE.p.tab?{tab:ROUTE.p.tab}:{tab:'config'};
+  el.innerHTML=`<div class="tabs" id="wt"></div><div id="wb"></div>`;
+  const draw=()=>{ tabs($('#wt'),[['config','⚙️ Configurações'],['aniv','🎂 Aniversários'],['cob','💰 Cobranças'],['hist','📜 Histórico'],['modelos','📝 Modelos']],st.tab,k=>{st.tab=k;draw();});
+    ({config:waTabConfig,aniv:waTabAniv,cob:waTabCob,hist:waTabHist,modelos:waTabModelos})[st.tab]($('#wb'),draw); };
+  draw(); };
+
+function waTabConfig(b,redraw){ const w=waConf(), adm=isAdmin();
+  const dis=adm?'':'disabled';
+  b.innerHTML=`<div class="grid g2" style="align-items:start"><div class="card"><h3>Conexão com a Meta</h3><div id="wst" class="small muted">Verificando…</div><div class="row" style="margin-top:10px"><button class="btn sm" id="wtest">🔄 Testar conexão</button>${adm?'<button class="btn sm" id="wrun">▶ Rodar rotina agora</button>':''}</div><div class="tiny muted" style="margin-top:8px">O envio usa a API oficial (WhatsApp Business Cloud API) com o número do financeiro, separado do WhatsApp de atendimento. O token da Meta fica guardado só no servidor (Supabase), nunca no site.</div></div>
+    <div class="card"><h3>Modo de teste</h3>${w.modoTeste?'<div class="alert warn">🧪 <b>Ligado.</b> Nenhum cliente recebe mensagens: todos os envios (automáticos e manuais) vão só para o número de teste.</div>':'<div class="alert good">✅ <b>Liberado para clientes.</b></div>'}
+      <form id="wf1" onsubmit="return false"><label class="f">Número de teste (WhatsApp autorizado)${inp('numeroTeste',w.numeroTeste,'inputmode="tel" placeholder="(47) 99999-0000" '+dis)}</label></form>
+      ${adm?`<button class="btn sm ${w.modoTeste?'good':'danger'}" id="wmode" style="margin-top:8px">${w.modoTeste?'Liberar envio para clientes':'Voltar para o modo de teste'}</button>`:''}</div></div>
+    <div class="card" style="margin-top:14px"><h3>Automações (rodam no servidor todo dia, mesmo com o sistema fechado)</h3><form id="wf2" onsubmit="return false"><div class="fgrid">
+      <label class="chk s2"><input type="checkbox" name="ativo" ${w.ativo?'checked':''} ${dis}> <b>Automações ligadas</b> (chave geral)</label>
+      <label class="chk"><input type="checkbox" name="anivAtivo" ${w.aniv.ativo?'checked':''} ${dis}> 🎂 Mensagem de aniversário</label><label class="f">Horário de envio${sel('anivHora',Array.from({length:14},(_,i)=>[i+7,(i+7)+'h']),w.aniv.hora,dis)}</label>
+      <label class="chk"><input type="checkbox" name="cobAtivo" ${w.cob.ativo?'checked':''} ${dis}> 💰 Lembretes de vencimento</label><label class="f">Horário de envio${sel('cobHora',Array.from({length:14},(_,i)=>[i+7,(i+7)+'h']),w.cob.hora,dis)}</label>
+      <div class="f s2">Quando avisar <span class="tiny muted">(dias em relação ao vencimento)</span><div class="row" style="flex-wrap:wrap;gap:4px 14px;margin-top:4px">${[[7,'7 dias antes'],[5,'5 dias antes'],[3,'3 dias antes'],[2,'2 dias antes'],[1,'1 dia antes'],[0,'No dia'],[-1,'1 dia depois'],[-3,'3 dias depois'],[-7,'7 dias depois']].map(([d,l])=>`<label class="chk"><input type="checkbox" name="d${d}" ${w.cob.dias.includes(d)?'checked':''} ${dis}> ${l}</label>`).join('')}</div></div></div></form>
+      <div class="tiny muted" style="margin-top:6px">Regras automáticas: a situação da parcela é conferida antes de cada envio; parcela paga não é cobrada; cada etapa é enviada uma única vez; quem pediu para sair ou não autorizou (aniversário) não recebe; tudo fica no histórico.</div>
+      ${adm?'<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn pri" id="wsave">Salvar configurações</button></div>':'<div class="small muted" style="margin-top:8px">Somente o administrador altera estas configurações.</div>'}</div>`;
+  const status=async()=>{ $('#wst').innerHTML='Verificando…'; const s=await waApi('status'); $('#wst').innerHTML=s.conectado?`<span class="b good">● Conectado</span><div style="margin-top:6px">Número: <b>${esc(s.numero||'')}</b> · ${esc(s.nome||'')}<br>Qualidade: ${esc(s.qualidade||'—')}${s.nomeStatus?' · nome: '+esc(s.nomeStatus):''}</div>`:`<span class="b ${s.demo?'':'bad'}">● ${s.demo?'Demonstração':'Não conectado'}</span><div style="margin-top:6px">${esc(s.motivo||s.erro||'')}</div>`; };
+  status(); $('#wtest').onclick=status;
+  const run=$('#wrun'); if(run) run.onclick=async()=>{ run.disabled=true; run.textContent='Rodando…'; const r=await waApi('rotina'); run.disabled=false; run.textContent='▶ Rodar rotina agora';
+    if(r.ok===false||r.erro) toast('❌ '+(r.erro||'Falhou'),'bad'); else toast(`Rotina concluída: ${r.aniversarios||0} aniversário(s), ${r.cobrancas||0} cobrança(s), ${r.duplicados||0} já enviada(s), ${r.falhas||0} falha(s).${(r.pulados||[]).length?' · '+r.pulados.join(' · '):''}`,r.falhas?'warn':'good'); };
+  const save=()=>{ const a=formVals($('#wf1')), c=formVals($('#wf2'));
+    Object.assign(w,{numeroTeste:a.numeroTeste,ativo:c.ativo}); w.aniv={ativo:c.anivAtivo,hora:+c.anivHora}; w.cob={ativo:c.cobAtivo,hora:+c.cobHora,dias:[7,5,3,2,1,0,-1,-3,-7].filter(d=>c['d'+d])};
+    if(w.numeroTeste&&!waFone(w.numeroTeste)){ toast('Número de teste inválido.','bad'); return false; }
+    audit('WhatsApp Financeiro — configurações',`automações ${w.ativo?'ligadas':'desligadas'} · teste ${w.modoTeste?'ligado':'desligado'} · dias ${w.cob.dias.join(',')}`); saveDB(); return true; };
+  const sv=$('#wsave'); if(sv) sv.onclick=()=>{ if(save()){ toast('Configurações salvas.','good'); redraw(); } };
+  const md=$('#wmode'); if(md) md.onclick=async()=>{ if(w.modoTeste){ const ok=await confirmBox('<b>Liberar o envio para os clientes?</b><br><span class="small">Faça isso só depois de aprovar todos os testes no número de teste (aniversário, lembrete, envio manual, rotina automática, bloqueio de parcela paga e de duplicidade, histórico e status de entrega).</span>',{ok:'Sim, liberar',input:'Quem aprovou os testes?'}); if(!ok) return; save(); w.modoTeste=false; audit('WhatsApp Financeiro liberado para clientes','testes aprovados por: '+ok); }
+    else { save(); w.modoTeste=true; audit('WhatsApp Financeiro voltou ao modo de teste',''); } saveDB(); toast(w.modoTeste?'Modo de teste ligado.':'Envio liberado para clientes.','good'); redraw(); }; }
+
+function waTabAniv(b){ const t=dISO(); const lista=DB.clientes.filter(c=>!c.inativo&&c.tipo!=='PJ'&&ehAniversario(c.nasc,t));
+  const prox=DB.clientes.filter(c=>!c.inativo&&c.nasc&&c.nasc.length>=10).map(c=>{ const y=+t.slice(0,4); let d=y+c.nasc.slice(4,10); if(d<=t) d=(y+1)+c.nasc.slice(4,10); return {c,d,dias:daysBetween(t,d)}; }).filter(x=>x.dias>0&&x.dias<=15).sort((a,b)=>a.dias-b.dias);
+  const motivo=c=>!c.whats?'sem WhatsApp':c.whatsOptOut?'pediu para não receber':!c.consente?'não autorizou (LGPD)':'';
+  b.innerHTML=`<div class="card"><h3>🎂 Aniversariantes de hoje (${fmtD(t)})</h3>${table([{h:'Cliente',f:c=>`<b>${esc(c.nome)}</b>`},{h:'WhatsApp',f:c=>esc(c.whats||'—')},{h:'Situação',f:c=>motivo(c)?`<span class="b">${motivo(c)}</span>`:'<span class="b good">pode receber</span>'},{h:'',f:c=>motivo(c)?'':`<button class="btn sm good" data-wa="${c.id}">Enviar agora</button>`}],lista,{empty:'Nenhum aniversariante hoje.'})}
+    <div class="small muted" style="margin-top:6px">${waConf().aniv.ativo&&waConf().ativo?`O envio automático acontece a partir das ${waConf().aniv.hora}h. O mesmo cliente não recebe duas vezes no mesmo aniversário.`:'O envio automático de aniversário está desligado em Configurações.'}</div></div>
+    <div class="card" style="margin-top:14px"><h3>Próximos 15 dias</h3>${table([{h:'Data',f:x=>fmtD(x.d).slice(0,5)},{h:'Cliente',f:x=>esc(x.c.nome)},{h:'Em',num:1,f:x=>x.dias+' dia(s)'},{h:'Situação',f:x=>motivo(x.c)||'ok'}],prox,{empty:'Nenhum aniversário nos próximos 15 dias.'})}</div>`;
+  $$('[data-wa]',b).forEach(x=>x.onclick=()=>waEnviarModal({cliente:cliById(x.dataset.wa),modelo:'aniversario'})); }
+
+function waTabCob(b){ const t=dISO(); const ab=DB.receber.filter(r=>r.origem==='crediario'&&!['pago','estornado'].includes(statusReceber(r)));
+  const prox=ab.filter(r=>{ const d=daysBetween(t,r.vencimento); return d>=0&&d<=10; }).sort((a,b)=>a.vencimento.localeCompare(b.vencimento));
+  const venc=ab.filter(r=>r.vencimento<t).sort((a,b)=>a.vencimento.localeCompare(b.vencimento));
+  const cols=[{h:'Cliente',f:r=>`<b>${esc((cliById(r.clienteId)||{}).nome||'—')}</b>${(cliById(r.clienteId)||{}).whatsOptOut?' <span class="b">não quer receber</span>':''}`},{h:'Parcela',f:r=>esc(r.parcela||'')},{h:'Vencimento',f:r=>fmtD(r.vencimento)},{h:'Prazo',f:r=>{ const d=daysBetween(t,r.vencimento); return d>0?'em '+d+' dia(s)':d===0?'<b>hoje</b>':`<span style="color:var(--bad)">${-d} dia(s) de atraso</span>`; }},{h:'Em aberto',num:1,f:r=>money(r.valor-(r.recebido||0))},{h:'',f:r=>{ const c=cliById(r.clienteId); return c&&c.whats&&!c.whatsOptOut?`<button class="btn sm good" data-wr="${r.id}">Enviar lembrete</button>`:'<span class="tiny muted">sem WhatsApp</span>'; }}];
+  b.innerHTML=`<div class="card"><h3>💰 Parcelas que vencem nos próximos 10 dias</h3>${table(cols,prox,{empty:'Nenhuma parcela vencendo nos próximos 10 dias.'})}</div>
+    <div class="card" style="margin-top:14px"><h3>⚠️ Parcelas vencidas</h3>${table(cols,venc,{empty:'Nenhuma parcela vencida. 🎉'})}</div>
+    <div class="small muted" style="margin-top:6px">Lembretes automáticos: ${waConf().cob.ativo&&waConf().ativo?waConf().cob.dias.map(d=>d>0?d+' dia(s) antes':d===0?'no dia':(-d)+' dia(s) depois').join(' · ')+' — a partir das '+waConf().cob.hora+'h':'desligados em Configurações'}.</div>`;
+  $$('[data-wr]',b).forEach(x=>x.onclick=()=>{ const r=DB.receber.find(p=>p.id===x.dataset.wr); waEnviarModal({cliente:cliById(r.clienteId),modelo:waModeloDaParcela(r),parcela:r}); }); }
+
+async function waTabHist(b){ b.innerHTML='<div class="card"><div class="small muted">Carregando histórico…</div></div>';
+  let rows=[]; try{ rows=await waApi('historico')||[]; }catch(e){ b.innerHTML=`<div class="card"><div class="alert bad">Não foi possível carregar o histórico: ${esc(e.message)}${/whats_envios|404|relation/i.test(e.message)?'<br>Rode o arquivo supabase_whatsapp.sql no Supabase.':''}</div></div>`; return; }
+  const f={st:'',tp:''}; const SB={enviando:'',enviado:'info',entregue:'good',lido:'good',falhou:'bad',descadastrado:'warn',recebido:''};
+  b.innerHTML=`<div class="card"><div class="card-h"><h3 style="margin:0">📜 Histórico de envios</h3><div class="row">${sel('hst',[['','Todos os status'],['enviado','Enviado'],['entregue','Entregue'],['lido','Lido'],['falhou','Com falha']],'','id="hst" style="width:auto"')}${sel('htp',[['','Todos os tipos'],...Object.entries(WA_TIPOS)],'','id="htp" style="width:auto"')}<button class="btn sm" id="hrf">🔄 Atualizar</button></div></div><div id="hl"></div></div>`;
+  const dr=()=>{ const r=rows.filter(x=>(!f.st||x.status===f.st)&&(!f.tp||x.tipo===f.tp));
+    $('#hl').innerHTML=table([{h:'Data e hora',f:x=>fmtDT(x.criado_em)},{h:'Cliente',f:x=>esc(x.cliente_nome||'—')},{h:'Telefone',f:x=>esc(x.telefone||'')},{h:'Tipo',f:x=>esc(WA_TIPOS[x.tipo]||x.tipo)+(x.origem==='manual'?' <span class="tiny muted">(manual)</span>':'')+(x.teste?' <span class="b warn">teste</span>':'')},{h:'Status',f:x=>`<span class="b ${SB[x.status]||''}">${esc(x.status)}</span>${x.erro?`<div class="tiny" style="color:var(--bad)">${esc(x.erro)}</div>`:''}`},{h:'ID na Meta',f:x=>`<span class="tiny" style="font-family:monospace">${esc((x.meta_id||'').slice(-14))}</span>`}],r,{click:1,empty:'Nenhum envio registrado ainda.'});
+    bindRows($('#hl'),r,x=>modal({title:'Envio — '+esc(x.cliente_nome||x.telefone||''),size:'narrow',body:`<div class="small">${fmtDT(x.criado_em)} · ${esc(WA_TIPOS[x.tipo]||x.tipo)} · ${esc(x.origem||'')}${x.usuario?' por '+esc(x.usuario):''}<br>Para: ${esc(x.telefone||'')} · Modelo: ${esc(x.modelo||'')}<br>Status: <b>${esc(x.status)}</b>${x.erro?'<br><span style="color:var(--bad)">'+esc(x.erro)+'</span>':''}${x.observacao?'<br><i>'+esc(x.observacao)+'</i>':''}<br>ID Meta: <span style="font-family:monospace;word-break:break-all">${esc(x.meta_id||'—')}</span></div>${x.mensagem?`<div style="background:#e7f7e3;border-radius:12px;padding:12px;white-space:pre-wrap;font-size:13px;margin-top:8px">${esc(x.mensagem)}</div>`:''}`})); };
+  $('#hst').onchange=e=>{f.st=e.target.value;dr();}; $('#htp').onchange=e=>{f.tp=e.target.value;dr();}; $('#hrf').onclick=()=>waTabHist(b); dr(); }
+
+function waTabModelos(b){ const w=waConf(), adm=isAdmin();
+  b.innerHTML=`<div class="card"><h3>📝 Modelos de mensagem</h3><p class="small muted">Mensagens que a loja inicia precisam usar <b>modelos aprovados pela Meta</b>. Cadastre cada modelo no WhatsApp Manager com o <b>mesmo nome</b> e o texto do botão “Copiar texto para a Meta” (as variáveis viram {{1}}, {{2}}, {{3}}). Se o texto for alterado aqui, ele precisa ser aprovado de novo pela Meta.</p>
+    ${Object.keys(WA_NOMES).map(k=>`<div class="card flat" style="margin-top:10px"><div class="card-h"><b>${WA_NOMES[k]}</b><span class="b">Categoria na Meta: ${w.modelos[k].cat||'Utilidade'}</span></div><div class="fgrid"><label class="f">Nome do modelo na Meta<input class="in" data-mn="${k}" value="${esc(w.modelos[k].nome)}" ${adm?'':'disabled'}></label><label class="f">Idioma<input class="in" data-ml="${k}" value="${esc(w.modelos[k].idioma)}" ${adm?'':'disabled'}></label>
+      <label class="f s2">Texto <span class="tiny muted">variáveis: ${w.modelos[k].params.map(p=>'{{'+p+'}}').join(' ')}</span><textarea class="in" data-mt="${k}" style="min-height:120px" ${adm?'':'disabled'}>${esc(w.textos[k])}</textarea></label></div><button class="btn sm" data-mc="${k}">📋 Copiar texto para a Meta</button></div>`).join('')}
+    ${adm?'<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" id="mreset">Restaurar textos padrão</button><button class="btn pri" id="msv">Salvar modelos</button></div>':''}</div>`;
+  $$('[data-mc]',b).forEach(x=>x.onclick=()=>{ const k=x.dataset.mc; const ps=w.modelos[k].params; const t=$(`[data-mt="${k}"]`,b).value.replace(/\{\{(\w+)\}\}/g,(_,v)=>'{{'+(ps.indexOf(v)+1||'?')+'}}'); navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>toast('Texto copiado.','good'),()=>modal({title:'Texto para a Meta',body:`<textarea class="in" style="min-height:200px">${esc(t)}</textarea>`})); });
+  const sv=$('#msv',b); if(sv) sv.onclick=()=>{ for(const k of Object.keys(WA_NOMES)){ const t=$(`[data-mt="${k}"]`,b).value; const bad=[...t.matchAll(/\{\{(\w+)\}\}/g)].map(m=>m[1]).filter(v=>!w.modelos[k].params.includes(v)); if(bad.length){ toast(`${WA_NOMES[k]}: variável desconhecida {{${bad[0]}}}`,'bad'); return; }
+      w.modelos[k].nome=$(`[data-mn="${k}"]`,b).value.trim()||WA_MODELOS_PADRAO[k].nome; w.modelos[k].idioma=$(`[data-ml="${k}"]`,b).value.trim()||'pt_BR'; w.textos[k]=t; }
+    audit('WhatsApp Financeiro — modelos alterados',''); saveDB(); toast('Modelos salvos.','good'); };
+  const rs=$('#mreset',b); if(rs) rs.onclick=()=>{ w.textos={...WA_TEXTOS_PADRAO}; w.modelos={...WA_MODELOS_PADRAO}; saveDB(); waTabModelos(b); }; }
 
 
 window.addEventListener('DOMContentLoaded',boot);
