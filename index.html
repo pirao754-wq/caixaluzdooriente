@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612131415">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612131503">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -2979,9 +2979,15 @@ function impPrepClientes(st){ const vistos=new Map(); return st.dados.linhas.map
   let s='novo', alvo=null;
   if(!o.nome){ s='erro'; av.unshift('sem nome'); }
   else if(o.doc&&(dd.doc.length===11||dd.doc.length===14)){ alvo=DB.clientes.find(c=>onlyDigits(c.doc)===o.doc); if(alvo) s='dup'; else if(vistos.has(o.doc)){ s='duparq'; av.push('mesmo documento da linha '+vistos.get(o.doc)); } else vistos.set(o.doc,i+2); }
+  if(s==='novo'&&o.nome){ // sem CPF/CNPJ válido: reconhece pelo código do sistema antigo ou pelo nome + telefone
+    o.codAntigo=g('codigoAntigo'); const nn=impNorm2(o.nome).join(' '), fo=onlyDigits(o.whats||o.tel);
+    alvo=(o.codAntigo&&DB.clientes.find(c=>c.codAntigo&&c.codAntigo===o.codAntigo&&impNorm2(c.nome).join(' ')===nn))
+      ||(!o.doc&&DB.clientes.find(c=>impNorm2(c.nome).join(' ')===nn&&(!fo||onlyDigits(c.whats||c.tel)===fo)));
+    if(alvo){ s='dup'; if(!o.doc) av.push('mesmo nome'+(fo?' e telefone':'')+' de um cliente já cadastrado'); }
+    else if(!o.doc){ const kk='n:'+nn+'|'+fo; if(vistos.has(kk)){ s='duparq'; av.push('mesmo nome e telefone da linha '+vistos.get(kk)); } else vistos.set(kk,i+2); } }
   return {linha:i+2,st:s,o,alvo,avisos:av}; }); }
 function impGravarClientes(R,atual){ let novos=0,at=0,ign=0;
-  R.forEach(r=>{ const o=r.o; if(r.st==='novo'){ DB.clientes.push({id:'k'+uid(),tipo:o.tipo,nome:o.nome,doc:o.doc?maskDoc(o.doc):'',nasc:o.nasc,tel:o.tel,whats:o.whats,email:o.email,end:o.end,consente:false,pontos:0,limite:o.limite!=null?o.limite:0,obs:o.obs,importado:true,criadoEm:o.cadastro?o.cadastro+'T12:00:00.000Z':nowISO()}); novos++; }
+  R.forEach(r=>{ const o=r.o; if(r.st==='novo'){ DB.clientes.push({id:'k'+uid(),tipo:o.tipo,nome:o.nome,doc:o.doc?maskDoc(o.doc):'',nasc:o.nasc,tel:o.tel,whats:o.whats,email:o.email,end:o.end,consente:false,pontos:0,codAntigo:o.codAntigo||'',limite:o.limite!=null?o.limite:0,obs:o.obs,importado:true,criadoEm:o.cadastro?o.cadastro+'T12:00:00.000Z':nowISO()}); novos++; }
     else if(r.st==='dup'&&atual){ const c=r.alvo; ['nome','nasc','tel','whats','email','obs'].forEach(k=>{ if(o[k]) c[k]=o[k]; }); c.end=c.end||{}; Object.keys(o.end).forEach(k=>{ if(o.end[k]) c.end[k]=o.end[k]; }); if(o.limite!=null) c.limite=o.limite; at++; }
     else ign++; });
   return {novos,atual:at,ign,extra:novos?' Confira a autorização de mensagens (LGPD): clientes importados entram sem autorização marcada.':''}; }
