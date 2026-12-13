@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612131503">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612131702">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -1588,7 +1588,7 @@ function reciboHTML(v){ const e=DB.config.empresa; return `<div style="width:72m
   ${v.itens.map(i=>`${esc(i.nome)}<br>&nbsp;&nbsp;${i.qtd} x ${money(i.preco)} <span style="float:right">${money(i.qtd*i.preco)}</span>`).join('<br>')}<hr>
   Subtotal <span style="float:right">${money(v.subtotal)}</span><br>${v.desconto?`Desconto${v.cupom?' (cupom '+esc(v.cupom)+')':''} <span style="float:right">-${money(v.desconto)}</span><br>`:''}<b>TOTAL <span style="float:right">${money(v.total)}</span></b><hr>
   ${v.pagamentos.map(p=>`${FORMAS[p.forma]}${p.parcelas>1?' '+p.parcelas+'x':''} <span style="float:right">${money(p.valor)}</span>`).join('<br>')}${v.troco?`<br>Troco <span style="float:right">${money(v.troco)}</span>`:''}
-  ${v.pontos?`<hr>Pontos ganhos: ${v.pontos}`:''}<hr><div style="text-align:center">Gratidão pela preferência! ✦<br>Trocas em até 30 dias com este comprovante.</div></div>`; }
+<hr><div style="text-align:center">Gratidão pela preferência! ✦</div></div>`; }
 function reciboModal(v,fresh=false){ const cli=v.clienteId?cliById(v.clienteId):null;
   modal({title:fresh?'✅ Venda concluída':'Comprovante',size:'narrow',body:`${fresh&&v.troco?`<div class="alert good" style="font-size:16px">Troco: <b>${money(v.troco)}</b></div>`:''}<div style="display:flex;justify-content:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px">${reciboHTML(v)}</div>`,
   foot:`${cli&&cli.whats?'<button class="btn good" id="rwa">WhatsApp</button>':''}<button class="btn" id="rpr">🖨 Imprimir</button>${fresh?'<button class="btn pri" id="rnew">Nova venda</button>':''}`,onMount(el,mm){
@@ -1751,7 +1751,7 @@ function fechamentoCaixaTexto(cx,t,cont,d){ const vs=DB.vendas.filter(v=>v.caixa
 /* ============ Clientes e CRM ============ */
 const CLIF={q:'',seg:''};
 PAGES.clientes = (el,p)=>{
-  el.innerHTML=`<div class="card"><div class="card-h"><div class="row grow"><input class="in" id="cq" placeholder="Nome, CPF/CNPJ, telefone ou e-mail" value="${esc(CLIF.q)}" style="max-width:320px"><div class="chips" id="cseg"></div></div><div class="row">${can('clientes','criar')?'<button class="btn" id="cimp">⬆ Importar</button>':''}${can('clientes','exportar')?'<button class="btn" id="cexp">Exportar</button>':''}${can('clientes','criar')?'<button class="btn pri" id="cnew">＋ Novo cliente</button>':''}</div></div><div id="cl"></div></div>`;
+  el.innerHTML=`<div class="card"><div class="card-h"><div class="row grow"><input class="in" id="cq" placeholder="Nome, CPF/CNPJ, telefone ou e-mail" value="${esc(CLIF.q)}" style="max-width:320px"><div class="chips" id="cseg"></div></div><div class="row">${isAdmin()?'<button class="btn" id="cdup">👥 Duplicados</button>':''}${can('clientes','criar')?'<button class="btn" id="cimp">⬆ Importar</button>':''}${can('clientes','exportar')?'<button class="btn" id="cexp">Exportar</button>':''}${can('clientes','criar')?'<button class="btn pri" id="cnew">＋ Novo cliente</button>':''}</div></div><div id="cl"></div></div>`;
   const segs=[['','Todos'],['VIP','VIP'],['Recorrente','Recorrentes'],['Novo','Novos'],['Inativo','Inativos'],['Sem compras','Sem compras'],['aniv','🎂 Aniversariantes do mês'],['cred','Crediário em aberto']];
   const ym=dISO().slice(5,7);
   const cols=[{h:'Cliente',f:c=>`<b>${esc(c.nome)}</b><div class="tiny muted">${c.tipo} · ${esc(c.doc)}</div>`,x:c=>c.nome},{h:'Contato',f:c=>`${esc(c.whats||c.tel||'')}<div class="tiny muted">${esc(c.email||'')}</div>`,x:c=>c.whats||c.tel},{h:'Última compra',f:c=>c._s.ult?fmtD(c._s.ult)+`<div class="tiny muted">há ${c._s.dias} dia(s)</div>`:'—',x:c=>c._s.ult?fmtD(c._s.ult):''},{h:'Compras',num:1,f:c=>c._s.qtd,x:c=>c._s.qtd},{h:'Valor acumulado',num:1,f:c=>money(c._s.total),x:c=>c._s.total},{h:'Pontos',num:1,f:c=>num(c.pontos),x:c=>c.pontos},{h:'Segmento',f:c=>`<span class="b ${c._s.seg==='VIP'?'gold':c._s.seg==='Inativo'?'bad':c._s.seg==='Recorrente'?'good':'brand'}">${c._s.seg}</span>${c.nasc&&c.nasc.slice(5,7)===ym?' 🎂':''}${c.consente?'':' <span class="b" title="Sem consentimento para comunicação">sem opt-in</span>'}`,x:c=>c._s.seg}];
@@ -1760,6 +1760,7 @@ PAGES.clientes = (el,p)=>{
   $('#cq').oninput=debounce(e=>{CLIF.q=e.target.value;dr();},150);
   const n=$('#cnew'); if(n) n.onclick=()=>clienteForm(null,()=>rerender());
   const ci=$('#cimp'); if(ci) ci.onclick=()=>importarModal('clientes');
+  const cd=$('#cdup'); if(cd) cd.onclick=()=>duplicadosModal();
   const x=$('#cexp'); if(x) x.onclick=()=>exportCSV('clientes',[...cols,{h:'E-mail',f:c=>c.email},{h:'Nascimento',f:c=>fmtD(c.nasc)},{h:'Cidade',f:c=>c.end.cidade}],rows());
   dr();
   if(p.novo && can('clientes','criar')){ delete ROUTE.p.novo; clienteForm(null,()=>rerender()); }
@@ -1800,7 +1801,9 @@ function clientePerfil(c){
   ${ab.length?`<h4 style="margin-top:12px">Parcelas em aberto — ${money(sum(ab,r=>r.valor-(r.recebido||0)))}</h4>${table([{h:'Venda',f:r=>esc(r.descricao)},{h:'Parcela',f:r=>r.parcela},{h:'Vencimento',f:r=>fmtD(r.vencimento)},{h:'Em aberto',num:1,f:r=>money(r.valor-(r.recebido||0))},{h:'Status',f:r=>stBadge(statusReceber(r))},{h:'',f:r=>`<div class="row nowrap" style="gap:4px">${can('financeiro','editar')||can('pdv','criar')?`<button class="btn sm" data-rec="${r.id}">Receber</button>`:''}<button class="btn sm" data-cob="${r.id}">💬 Pix</button></div>`}],ab)}`:''}
   ${vales.length?`<h4 style="margin-top:12px">Vales-compra</h4><div class="small">${vales.map(v=>`<span class="b gold">${esc(v.codigo)} · ${money(v.saldo)}</span>`).join(' ')}</div>`:''}
   <div class="grid g2" style="margin-top:12px"><div><h4>Histórico de compras</h4>${table([{h:'#',f:v=>v.num},{h:'Data',f:v=>fmtD(v.data)},{h:'Itens',f:v=>v.itens.length},{h:'Total',num:1,f:v=>money(vendaLiquida(v))}],s.vendas.slice().reverse().slice(0,15),{click:1,empty:'Sem compras.'})}</div><div><h4>Produtos adquiridos</h4>${table([{h:'Produto',f:x=>esc(x[0])},{h:'Qtd',num:1,f:x=>x[1]}],Object.entries(prods).sort((a,b)=>b[1]-a[1]).slice(0,15),{empty:'—'})}${devs.length?`<h4 style="margin-top:10px">Devoluções</h4>${table([{h:'Venda',f:d=>'#'+d.num},{h:'Data',f:d=>fmtD(d.data)},{h:'Valor',num:1,f:d=>money(d.valor)},{h:'Motivo',f:d=>esc(d.motivo)}],devs)}`:''}</div></div>`,
-  foot:`${c.whats?'<button class="btn good" id="cpw">WhatsApp</button>':''}${can('clientes','editar')?'<button class="btn" id="cpcard">💳 Imprimir cartão</button>':''}${isAdmin()||ME.perfil==='gerente'||can('financeiro','aprovar')?'<button class="btn" id="cplim">Alterar limite</button>':''}${c.pontos>0&&can('clientes','editar')?'<button class="btn gold" id="cpp">Converter pontos em vale</button>':''}${can('marketing','criar')?'<button class="btn" id="cpc">Cupom individual</button>':''}${can('clientes','editar')?'<button class="btn pri" id="cpe">Editar</button>':''}`,onMount(el,mm){
+  foot:`${c.whats?'<button class="btn good" id="cpw">WhatsApp</button>':''}${can('clientes','editar')?'<button class="btn" id="cpcard">💳 Imprimir cartão</button>':''}${isAdmin()||ME.perfil==='gerente'||can('financeiro','aprovar')?'<button class="btn" id="cplim">Alterar limite</button>':''}${c.pontos>0&&can('clientes','editar')?'<button class="btn gold" id="cpp">Converter pontos em vale</button>':''}${can('marketing','criar')?'<button class="btn" id="cpc">Cupom individual</button>':''}${isAdmin()?'<button class="btn" id="cpj">🔗 Juntar com outro</button><button class="btn danger" id="cpx">🗑 Excluir</button>':''}${can('clientes','editar')?'<button class="btn pri" id="cpe">Editar</button>':''}`,onMount(el,mm){
+    const cx=$('#cpx',el); if(cx) cx.onclick=async()=>{ if(await excluirCliente(c)){ mm.close(); rerender(); } };
+    const cj=$('#cpj',el); if(cj) cj.onclick=()=>{ mm.close(); juntarEscolher(c); };
     const hist=s.vendas.slice().reverse().slice(0,15); $$('tr.click',el).forEach(tr=>tr.onclick=()=>vendaDetalhe(hist[+tr.dataset.i]));
     $$('[data-cob]',el).forEach(b=>b.onclick=()=>cobrancaModal(DB.receber.find(r=>r.id===b.dataset.cob)));
     $$('[data-rec]',el).forEach(b=>b.onclick=()=>{ mm.close(); receberParcela(DB.receber.find(r=>r.id===b.dataset.rec),()=>clientePerfil(c)); });
@@ -1822,6 +1825,51 @@ function imprimirCartao(c){ const html=cartaoHTML(c);
   const css=`@page{size:85.6mm 54mm;margin:0}body{margin:0}.ccard{width:85.6mm;height:54mm;box-sizing:border-box;padding:3.5mm 4mm;background:linear-gradient(135deg,#111 0%,#2b2414 100%);color:#e8c77a;font-family:Georgia,serif;display:flex;flex-direction:column;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}.ctop{display:flex;align-items:center;gap:3mm}.ctop img{height:12mm;width:12mm;object-fit:contain;border-radius:50%}.cl{font-size:13pt;font-weight:700;letter-spacing:.03em}.cs{font:600 6.5pt Arial,sans-serif;letter-spacing:.18em;color:#cdb37a}.cn{margin-top:2.5mm;font:600 10.5pt Arial,sans-serif;color:#fff;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cb{margin-top:auto;background:#fff;border-radius:2mm;padding:1mm 2mm;align-self:flex-start;color:#111}.cb svg{display:block;height:13mm;width:auto}.cf{position:absolute}`;
   modal({title:'💳 Cartão da loja — '+esc(c.nome),body:`<style>${css.replace(/@page[^}]*}|body\{[^}]*}/g,'').replace(/\.cf\{[^}]*}/,'.cf{font:7pt Arial;color:#cdb37a;margin-top:1mm}')}</style><div style="display:flex;justify-content:center;padding:10px"><div style="transform:scale(1.4);transform-origin:top center;height:${54*1.4*3.78}px">${html}</div></div><p class="small muted center">Tamanho de cartão de crédito (85,6 × 54 mm). Imprima em papel cartão ou em impressora de cartões PVC. No PDV, basta passar o código de barras no leitor para identificar o cliente.</p>`,
     foot:'<button class="btn" data-x>Fechar</button><button class="btn pri" id="ccp">🖨 Imprimir cartão</button>',onMount(el,m){ $('[data-x]',el).onclick=m.close; $('#ccp',el).onclick=()=>printHTML('Cartão '+c.nome,html,{css:css.replace(/\.cf\{[^}]*}/,'.cf{font:7pt Arial;color:#cdb37a;margin-top:1mm}')}); }}); }
+
+/* ---------- excluir / juntar cadastros duplicados (só administrador) ---------- */
+function cliRefs(id){ const out=[]; ARR_COLS_ALL().forEach(c=>{ if(c==='clientes') return; (DB[c]||[]).forEach(r=>{ if(r&&r.clienteId===id) out.push([c,r]); }); }); return out; }
+function ARR_COLS_ALL(){ return Object.keys(DB).filter(k=>Array.isArray(DB[k])); }
+function cliRefsTexto(refs){ const N={vendas:'venda(s)',receber:'parcela(s) de crediário',vales:'vale(s)',cupons:'cupom(ns)',whats:'mensagem(ns)',emails:'e-mail(s)'}; const c={}; refs.forEach(([k])=>c[k]=(c[k]||0)+1); return Object.entries(c).map(([k,n])=>n+' '+(N[k]||k)).join(', '); }
+async function excluirCliente(c){ if(!isAdmin()){ toast('Só o administrador pode excluir clientes.','bad'); return false; }
+  const refs=cliRefs(c.id);
+  if(refs.length){ toast('Este cliente tem '+cliRefsTexto(refs)+'. Use “Juntar com outro” para não perder o histórico.','bad'); return false; }
+  if(!await confirmBox(`Excluir o cliente <b>${esc(c.nome)}</b>${c.doc?' ('+esc(c.doc)+')':''}?<br><span class="small">Ele não tem vendas nem crediário. Esta ação não pode ser desfeita.</span>`,{ok:'Excluir',danger:true})) return false;
+  DB.clientes=DB.clientes.filter(x=>x.id!==c.id); audit('Cliente excluído',c.nome+(c.doc?' · '+c.doc:'')); saveDB(); toast('Cliente excluído.','good'); return true; }
+function cliPreenchido(c){ return ['doc','nasc','tel','whats','email','cartao'].filter(k=>c[k]).length+Object.values(c.end||{}).filter(Boolean).length; }
+function juntarClientes(src,dst){ if(src.id===dst.id) return;
+  ['doc','tipo','nasc','tel','whats','email','cartao','codAntigo'].forEach(k=>{ if(!dst[k]&&src[k]) dst[k]=src[k]; });
+  dst.end=dst.end||{}; Object.keys(src.end||{}).forEach(k=>{ if(!dst.end[k]&&src.end[k]) dst.end[k]=src.end[k]; });
+  if(src.obs&&!(dst.obs||'').includes(src.obs)) dst.obs=[dst.obs,src.obs].filter(Boolean).join(' · ');
+  dst.pontos=(dst.pontos||0)+(src.pontos||0); dst.limite=Math.max(dst.limite||0,src.limite||0); dst.consente=!!(dst.consente||src.consente);
+  if(src.criadoEm&&(!dst.criadoEm||src.criadoEm<dst.criadoEm)) dst.criadoEm=src.criadoEm;
+  const refs=cliRefs(src.id); refs.forEach(([,r])=>{ r.clienteId=dst.id; if('clienteNome' in r) r.clienteNome=dst.nome; });
+  DB.clientes=DB.clientes.filter(x=>x.id!==src.id);
+  audit('Clientes juntados',`${src.nome}${src.doc?' ('+src.doc+')':''} → ${dst.nome}${dst.doc?' ('+dst.doc+')':''}`+(refs.length?' · '+cliRefsTexto(refs)+' transferidos':'')); }
+function juntarEscolher(src){ const outros=DB.clientes.filter(c=>c.id!==src.id).sort((a,b)=>a.nome.localeCompare(b.nome));
+  modal({title:'🔗 Juntar cadastro',body:`<p class="small">O cadastro <b>${esc(src.nome)}</b>${src.doc?' ('+esc(src.doc)+')':''} será <b>juntado</b> ao cliente escolhido abaixo: vendas, crediário, vales e pontos passam para ele, os dados que faltarem nele são completados, e o cadastro repetido some.</p>
+    <input class="in" id="jq" placeholder="Buscar pelo nome, CPF ou telefone"><div id="jl" style="max-height:320px;overflow:auto;margin-top:8px"></div>`,
+    foot:'<button class="btn" data-c>Cancelar</button>',onMount(el,m){ $('[data-c]',el).onclick=m.close;
+      const nn=impNorm2(src.nome).join(' ');
+      const dr=()=>{ const q=$('#jq',el).value.toLowerCase(), qd=onlyDigits(q); const lst=outros.filter(c=>!q?impNorm2(c.nome).join(' ')===nn||(src.doc&&onlyDigits(c.doc)===onlyDigits(src.doc)):(c.nome.toLowerCase().includes(q)||(qd.length>=3&&onlyDigits((c.doc||'')+(c.tel||'')+(c.whats||'')).includes(qd)))).slice(0,50);
+        $('#jl',el).innerHTML=lst.length?lst.map(c=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><div><b>${esc(c.nome)}</b><div class="tiny muted">${esc(c.doc||'sem CPF')} · ${esc(c.whats||c.tel||'')}</div></div><button class="btn sm pri" data-j="${c.id}">Juntar aqui</button></div>`).join(''):'<div class="small muted">'+(q?'Nenhum cliente encontrado.':'Nenhum cadastro igual encontrado — busque pelo nome.')+'</div>';
+        $$('[data-j]',el).forEach(b=>b.onclick=async()=>{ const dst=DB.clientes.find(c=>c.id===b.dataset.j); if(!await confirmBox(`Juntar <b>${esc(src.nome)}</b> em <b>${esc(dst.nome)}</b>?<br><span class="small">O cadastro repetido será removido. Não pode ser desfeito.</span>`,{ok:'Juntar'})) return; juntarClientes(src,dst); saveDB(); m.close(); toast('Cadastros juntados.','good'); rerender(); }); };
+      $('#jq',el).oninput=dr; dr(); }}); }
+function grupoDuplicados(){ const by=new Map(); const put=(k,c)=>{ if(!by.has(k)) by.set(k,[]); by.get(k).push(c); };
+  DB.clientes.forEach(c=>{ const d=onlyDigits(c.doc); if(d.length===11||d.length===14) put('d:'+d,c); });
+  DB.clientes.forEach(c=>{ put('n:'+impNorm2(c.nome).join(' '),c); });
+  const grupos=[]; const usados=new Set();
+  [...by.values()].filter(g=>g.length>1).forEach(g=>{ const novo=g.filter(c=>!usados.has(c.id)); if(novo.length<2) return;
+    const docs=new Set(novo.map(c=>onlyDigits(c.doc)).filter(d=>d.length===11||d.length===14)); if(docs.size>1) return; // mesmo nome, CPFs diferentes = pessoas diferentes
+    novo.forEach(c=>usados.add(c.id)); grupos.push(novo); });
+  grupos.forEach(g=>g.sort((a,b)=>(cliRefs(b.id).length-cliRefs(a.id).length)||(!!a.importado-!!b.importado)||(cliPreenchido(b)-cliPreenchido(a)))); return grupos; }
+function duplicadosModal(){ if(!isAdmin()) return; const G=grupoDuplicados();
+  modal({title:'👥 Clientes duplicados',size:'lg',body:G.length?`<p class="small">Encontrados <b>${G.length}</b> grupo(s) com o mesmo CPF/CNPJ ou o mesmo nome. Em cada grupo, marque o cadastro que <b>fica</b>; os outros são juntados nele (vendas, crediário, vales e pontos passam para ele e os dados que faltam são completados).</p>
+    ${G.map((g,i)=>`<div class="card flat" style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><b>${esc(g[0].nome)}</b><button class="btn sm pri" data-g="${i}">Juntar este grupo</button></div>
+      ${g.map((c,j)=>`<label class="chk" style="display:flex;gap:8px;padding:4px 0"><input type="radio" name="k${i}" value="${c.id}" ${j===0?'checked':''}><span><b>${esc(c.nome)}</b> · ${esc(c.doc||'sem CPF')} · ${esc(c.whats||c.tel||'sem telefone')}${c.importado?' · <span class="b">importado</span>':' · <span class="b gold">cadastrado na loja</span>'}${cliRefs(c.id).length?' · '+cliRefsTexto(cliRefs(c.id)):''}</span></label>`).join('')}</div>`).join('')}`:'<p>Nenhum cliente duplicado encontrado. ✨</p>',
+    foot:`<button class="btn" data-c>Fechar</button>${G.length>1?'<button class="btn pri" id="dgall">Juntar todos os grupos</button>':''}`,onMount(el,m){ $('[data-c]',el).onclick=m.close;
+      const junta=i=>{ const g=G[i]; const keep=$(`[name=k${i}]:checked`,el).value; const dst=g.find(c=>c.id===keep); g.filter(c=>c.id!==keep).forEach(src=>juntarClientes(src,dst)); };
+      $$('[data-g]',el).forEach(b=>b.onclick=async()=>{ if(!await confirmBox('Juntar os cadastros deste grupo? Não pode ser desfeito.',{ok:'Juntar'})) return; junta(+b.dataset.g); saveDB(); m.close(); toast('Cadastros juntados.','good'); rerender(); duplicadosModal(); });
+      const a=$('#dgall',el); if(a) a.onclick=async()=>{ if(!await confirmBox(`Juntar <b>${G.length}</b> grupos, mantendo o cadastro marcado em cada um? Não pode ser desfeito.`,{ok:'Juntar todos'})) return; G.forEach((g,i)=>junta(i)); saveDB(); m.close(); toast(G.length+' grupo(s) juntados.','good'); rerender(); }; }}); }
 
 /* ============ Fornecedores e compras ============ */
 const CST={cotacao:['','Cotação'],aguardando:['warn','Aguardando aprovação'],aprovado:['info','Aprovado / enviado'],parcial:['warn','Recebido parcial'],recebido:['good','Recebido'],cancelado:['bad','Cancelado']};
@@ -2982,13 +3030,13 @@ function impPrepClientes(st){ const vistos=new Map(); return st.dados.linhas.map
   if(s==='novo'&&o.nome){ // sem CPF/CNPJ válido: reconhece pelo código do sistema antigo ou pelo nome + telefone
     o.codAntigo=g('codigoAntigo'); const nn=impNorm2(o.nome).join(' '), fo=onlyDigits(o.whats||o.tel);
     alvo=(o.codAntigo&&DB.clientes.find(c=>c.codAntigo&&c.codAntigo===o.codAntigo&&impNorm2(c.nome).join(' ')===nn))
-      ||(!o.doc&&DB.clientes.find(c=>impNorm2(c.nome).join(' ')===nn&&(!fo||onlyDigits(c.whats||c.tel)===fo)));
-    if(alvo){ s='dup'; if(!o.doc) av.push('mesmo nome'+(fo?' e telefone':'')+' de um cliente já cadastrado'); }
+      ||DB.clientes.find(c=>impNorm2(c.nome).join(' ')===nn&&(!o.doc||!onlyDigits(c.doc))&&(!fo||!onlyDigits(c.whats||c.tel)||onlyDigits(c.whats||c.tel)===fo));
+    if(alvo){ s='dup'; av.push('mesmo nome de um cliente já cadastrado'+(alvo.doc?'':' (sem CPF) — atualizar completa o cadastro')); }
     else if(!o.doc){ const kk='n:'+nn+'|'+fo; if(vistos.has(kk)){ s='duparq'; av.push('mesmo nome e telefone da linha '+vistos.get(kk)); } else vistos.set(kk,i+2); } }
   return {linha:i+2,st:s,o,alvo,avisos:av}; }); }
 function impGravarClientes(R,atual){ let novos=0,at=0,ign=0;
   R.forEach(r=>{ const o=r.o; if(r.st==='novo'){ DB.clientes.push({id:'k'+uid(),tipo:o.tipo,nome:o.nome,doc:o.doc?maskDoc(o.doc):'',nasc:o.nasc,tel:o.tel,whats:o.whats,email:o.email,end:o.end,consente:false,pontos:0,codAntigo:o.codAntigo||'',limite:o.limite!=null?o.limite:0,obs:o.obs,importado:true,criadoEm:o.cadastro?o.cadastro+'T12:00:00.000Z':nowISO()}); novos++; }
-    else if(r.st==='dup'&&atual){ const c=r.alvo; ['nome','nasc','tel','whats','email','obs'].forEach(k=>{ if(o[k]) c[k]=o[k]; }); c.end=c.end||{}; Object.keys(o.end).forEach(k=>{ if(o.end[k]) c.end[k]=o.end[k]; }); if(o.limite!=null) c.limite=o.limite; at++; }
+    else if(r.st==='dup'&&atual){ const c=r.alvo; if(!onlyDigits(c.doc)&&o.doc){ c.doc=maskDoc(o.doc); c.tipo=o.tipo; } if(!c.codAntigo&&o.codAntigo) c.codAntigo=o.codAntigo; ['nome','nasc','tel','whats','email','obs'].forEach(k=>{ if(o[k]) c[k]=o[k]; }); c.end=c.end||{}; Object.keys(o.end).forEach(k=>{ if(o.end[k]) c.end[k]=o.end[k]; }); if(o.limite!=null) c.limite=o.limite; at++; }
     else ign++; });
   return {novos,atual:at,ign,extra:novos?' Confira a autorização de mensagens (LGPD): clientes importados entram sem autorização marcada.':''}; }
 
