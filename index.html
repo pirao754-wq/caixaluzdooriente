@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612131248">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612131415">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -2862,17 +2862,17 @@ function invTabRel(b){ const adm=isAdmin(); const P={ini:addDays(dISO(),-90),fim
    ========================================================= */
 const IMP_CAMPOS={
   clientes:[['nome','Nome / razão social *',['nome','razaosocial','cliente','nomecliente','nomerazao','razao','nomecompleto']],['doc','CPF / CNPJ',['cpfcnpj','cpf','cnpj','documento','cnpjcpf','doc','cgc','cgccpf','cpfcgc']],['fantasia','Nome fantasia / apelido',['fantasia','nomefantasia','apelido']],
-    ['nasc','Data de nascimento',['nascimento','datanascimento','dtnascimento','datanasc','dtnasc','aniversario','nasc']],['tel','Telefone',['telefone','fone','tel','telefone1','fone1','telefonefixo','fonecomercial','foneresidencial']],['whats','Celular / WhatsApp',['celular','whatsapp','whats','cel','fonecelular','telefonecelular','telefone2','fone2']],
-    ['email','E-mail',['email','e-mail','mail','emailprincipal']],['cep','CEP',['cep']],['rua','Endereço (rua)',['endereco','logradouro','rua','end']],['num','Número',['numero','num','nro','n']],['comp','Complemento',['complemento','compl']],['bairro','Bairro',['bairro']],
-    ['cidade','Cidade',['cidade','municipio','nomecidade']],['uf','UF',['uf','estado']],['limite','Limite de crédito',['limite','limitecredito','limitedecredito','credito']],['obs','Observações',['obs','observacao','observacoes','anotacoes']],['codigoAntigo','Código no sistema antigo',['codigo','cod','codcliente','idcliente','id']]],
+    ['nasc','Data de nascimento',['nascimento','datanascimento','dtnascimento','datanasc','dtnasc','aniversario','nasc']],['tel','Telefone',['telefone1','fone1','telefone','fone','tel','telefonefixo','fonecomercial','foneresidencial']],['whats','Celular / WhatsApp',['celular','whatsapp','whats','cel','fonecelular','telefonecelular','telefone2','fone2']],
+    ['email','E-mail',['email','e-mail','mail','emailprincipal']],['cep','CEP',['cep']],['rua','Endereço (rua)',['endereco','logradouro','rua','end']],['num','Número',['endnum','numeroendereco','numero','num','nro','n']],['comp','Complemento',['complemento','compl']],['bairro','Bairro',['bairro']],
+    ['cidade','Cidade',['cidade','municipio','nomecidade']],['uf','UF',['uf','estado']],['limite','Limite de crédito',['limite','limitecredito','limitedecredito','credito']],['obs','Observações',['obs','observacao','observacoes','anotacoes']],['codigoAntigo','Código no sistema antigo',['codigo','cod','codcliente','idcliente','id']],['cadastro','Data de cadastro',['datadecadastro','datacadastro','dtcadastro','cadastro','cadastradoem']]],
   produtos:[['nome','Descrição / nome *',['descricao','nome','produto','nomeproduto','descricaoproduto','xprod','descr']],['sku','Código do produto',['codigo','cod','codproduto','referencia','ref','codigointerno','sku','cprod','id','codigoproduto']],['barcode','Código de barras (EAN)',['codigodebarras','codbarras','codigobarras','ean','gtin','cean','barras','ean13']],
-    ['preco','Preço de venda *',['precovenda','preco','valorvenda','vlvenda','venda','precovarejo','pvenda','valor']],['custo','Custo de compra',['precocusto','custo','valorcusto','vlcusto','custocompra','precocompra','pcusto','custounitario','customedio']],['estoque','Quantidade em estoque',['estoque','saldo','qtd','quantidade','estoqueatual','saldoestoque','qtdestoque','qtde']],
+    ['preco','Preço de venda *',['precovenda','preco','valorvenda','vlvenda','venda','precovarejo','pvenda','valor']],['custo','Custo de compra',['compra','precocompra','valorcompra','vlcompra','precocusto','custo','valorcusto','vlcusto','custocompra','precocompra','pcusto','custounitario','customedio']],['estoque','Quantidade em estoque',['estoque','saldo','qtd','quantidade','estoqueatual','saldoestoque','qtdestoque','qtde']],
     ['estMin','Estoque mínimo',['estoqueminimo','minimo','estmin','qtdminima']],['categoria','Categoria / grupo',['categoria','grupo','grupoproduto','departamento','secao','familia','subgrupo']],['unidade','Unidade',['unidade','un','und','ucom','unid']],['ncm','NCM',['ncm','classificacaofiscal']],['fornecedor','Fornecedor',['fornecedor','nomefornecedor','fabricante','marca']],['descricao','Descrição detalhada',['descricaodetalhada','detalhes','observacao','obs','descricaocompleta']]]};
 const impNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 
 async function impLerArquivo(file){ const buf=await file.arrayBuffer(); let txt;
   try{ txt=new TextDecoder('utf-8',{fatal:true}).decode(buf); }catch(e){ txt=new TextDecoder('windows-1252').decode(buf); }
-  txt=txt.replace(/^﻿/,'');
+  txt=txt.replace(/^\uFEFF/,''); const ix=txt.search(/<\?xml|<xml[\s>]/i); if(ix>0&&ix<2000) txt=txt.slice(ix);
   if(/\.xml$/i.test(file.name)||/^\s*</.test(txt)) return impXML(txt);
   return impCSV(txt); }
 function impCSV(txt){ const first=txt.split(/\r?\n/).find(l=>l.trim())||''; const cand=[';',',','\t','|']; const sep=cand.map(c=>[c,first.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
@@ -2889,6 +2889,12 @@ function impCSV(txt){ const first=txt.split(/\r?\n/).find(l=>l.trim())||''; cons
   return {cols:head,linhas:rows.slice(1).map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]??'').trim()]))),formato:'CSV (separador "'+(sep==='\t'?'TAB':sep)+'")'}; }
 function impXML(txt){ const d=new DOMParser().parseFromString(txt,'application/xml'); if(d.querySelector('parsererror')) throw new Error('O XML está com erro de formatação e não pôde ser lido.');
   const root=d.documentElement; if(/^(nfeProc|NFe|nfe)$/i.test(root.localName)&&d.getElementsByTagName('det').length) throw new Error('Este XML é uma NF-e. Para dar entrada de nota, use Compras › Entrada por NF-e.');
+  // formato "recordset" da Microsoft (Empresarial, Access/ADO): <z:row c0='..' Nome='..'/> + cabeçalho <s:AttributeType name='c0' rs:name='Código'>
+  const rsRows=[...d.getElementsByTagName('*')].filter(e=>e.localName==='row'&&!e.children.length&&e.attributes.length&&e.parentNode&&e.parentNode.localName==='data');
+  if(rsRows.length){ const nomes={}; const ordem=[]; [...d.getElementsByTagName('*')].filter(e=>e.localName==='AttributeType').forEach(a=>{ const n=a.getAttribute('name'); const amigo=a.getAttribute('rs:name')||a.getAttributeNS('urn:schemas-microsoft-com:rowset','name')||n; nomes[n]=amigo; ordem.push(amigo); });
+    const linhas=rsRows.map(r=>{ const o={}; [...r.attributes].forEach(a=>{ if(a.name.startsWith('xmlns')) return; o[nomes[a.localName]||nomes[a.name]||a.localName]=String(a.value).trim(); }); return o; });
+    const extra=[...new Set(linhas.flatMap(o=>Object.keys(o)))].filter(c=>!ordem.includes(c));
+    return {cols:[...ordem,...extra],linhas,formato:'XML do sistema antigo (recordset, '+rsRows.length+' registros)'}; }
   const cont={}; const all=[...d.getElementsByTagName('*')]; all.forEach(e=>{ if(e.children.length&&e!==root){ const k=e.localName; cont[k]=(cont[k]||0)+1; } });
   const recTag=Object.entries(cont).filter(([k,n])=>n>=1).sort((a,b)=>b[1]-a[1])[0]; let recs;
   if(recTag&&recTag[1]>=2) recs=all.filter(e=>e.localName===recTag[0]&&e.children.length);
@@ -2911,7 +2917,9 @@ function impDoc(v){ const raw=String(v||'').trim(); let d=onlyDigits(raw); const
   else if(d.length>11&&d.length<14&&validCNPJ(d.padStart(14,'0'))){ d=d.padStart(14,'0'); r.aviso='zeros à esquerda do CNPJ recuperados'; }
   if(d.length===11){ r.doc=d; r.tipo='PF'; if(!validCPF(d)) r.aviso='CPF inválido'; } else if(d.length===14){ r.doc=d; r.tipo='PJ'; if(!validCNPJ(d)) r.aviso='CNPJ inválido'; } else { r.doc=d; r.aviso='CPF/CNPJ com quantidade de dígitos errada'; }
   return r; }
-const impFone=v=>{ const s=String(v||'').trim(); if(/e\+/i.test(s)) return {v:s,aviso:'telefone em notação científica (Excel) — confira'}; return {v:s,aviso:''}; };
+const impFone=v=>{ const s=String(v||'').trim(); if(/e\+/i.test(s)) return {v:s,aviso:'telefone em notação científica (Excel) — confira'}; let d=onlyDigits(s); if(d.length>=12&&d.startsWith('55')) d=d.slice(2); if(d.length===11&&d[0]==='0') d=d.slice(1);
+  if(d.length===11) return {v:`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`,aviso:''}; if(d.length===10) return {v:`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`,aviso:''};
+  return {v:s,aviso:''}; };
 
 /* ---------- interface ---------- */
 function importarModal(tipo){ const nomeT=tipo==='clientes'?'clientes':'produtos'; const st={arq:null,dados:null,map:{},passo:1,dup:'ignorar'};
@@ -2925,10 +2933,12 @@ function importarModal(tipo){ const nomeT=tipo==='clientes'?'clientes':'produtos
     const passo2=()=>{ const D=st.dados; const ex=D.linhas.slice(0,3);
       B.innerHTML=`<div class="small"><b>${esc(st.arq)}</b> · ${esc(D.formato)} · <b>${D.linhas.length}</b> registro(s) · ${D.cols.length} coluna(s)</div><h4 style="margin:10px 0 4px">Associe as colunas do arquivo aos campos do sistema</h4><div class="small muted">Já sugeri pelo nome das colunas. Confira e ajuste. Campos sem coluna ficam em branco.</div>
         <div class="tbl-wrap" style="margin-top:8px"><table class="t"><thead><tr><th>Campo do sistema</th><th>Coluna do arquivo</th><th>Exemplo</th></tr></thead><tbody>${IMP_CAMPOS[tipo].map(([k,l])=>`<tr><td><b>${l}</b></td><td>${sel('m_'+k,[['','— não importar —'],...D.cols.map(c=>[c,c])],st.map[k]||'',`data-mk="${k}" style="min-width:200px"`)}</td><td class="small muted" data-ex="${k}"></td></tr>`).join('')}</tbody></table></div>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px 16px">${tipo==='clientes'?`<label class="chk"><input type="checkbox" id="imbon" ${st.bonito!==false?'checked':''}> Corrigir nomes e endereços em MAIÚSCULAS (ex.: "MARIA DA SILVA" → "Maria da Silva")</label>`:`<label class="chk"><input type="checkbox" id="imcat" ${st.catAuto!==false?'checked':''}> Sem coluna de categoria: definir a categoria pelo nome do produto (ex.: "VELA…" → Velas)</label>`}</div>
         ${tipo==='produtos'?'<div class="small muted" style="margin-top:6px">A quantidade em estoque entra como <b>saldo inicial</b> no depósito padrão. Para quem não é administrador, ela vai para aprovação do administrador antes de valer.</div>':''}`;
       const exf=k=>{ const c=st.map[k]; $(`[data-ex="${k}"]`,el).textContent=c?ex.map(r=>r[c]).filter(Boolean).slice(0,3).join(' · '):''; };
       $$('[data-mk]',el).forEach(s=>{ exf(s.dataset.mk); s.onchange=()=>{ st.map[s.dataset.mk]=s.value; exf(s.dataset.mk); }; });
       F.innerHTML='<button class="btn" id="imv">← Outro arquivo</button><div class="grow"></div><button class="btn pri" id="imc">Conferir dados →</button>';
+      const ib=$('#imbon',el); if(ib) ib.onchange=()=>st.bonito=ib.checked; const ic=$('#imcat',el); if(ic) ic.onchange=()=>st.catAuto=ic.checked;
       $('#imv',el).onclick=passo1; $('#imc',el).onclick=()=>{ if(!st.map.nome){ toast('Associe a coluna do nome.','bad'); return; } if(tipo==='produtos'&&!st.map.preco){ toast('Associe a coluna do preço de venda.','bad'); return; } passo3(); }; };
     const passo3=()=>{ const R=tipo==='clientes'?impPrepClientes(st):impPrepProdutos(st); st.R=R;
       const n=s=>R.filter(r=>r.st===s).length; const novos=n('novo'), dups=n('dup'), err=n('erro'), dupArq=n('duparq');
@@ -2959,20 +2969,28 @@ function impPrepClientes(st){ const vistos=new Map(); return st.dados.linhas.map
   const t=impFone(g('tel')), w=impFone(g('whats')); if(t.aviso) av.push(t.aviso); if(w.aviso) av.push(w.aviso);
   const email=g('email'); if(email&&!/^\S+@\S+\.\S+$/.test(email)) av.push('e-mail inválido (ignorado)');
   const nascRaw=g('nasc'); const nasc=impData(nascRaw); if(nascRaw&&!nasc) av.push('data de nascimento não reconhecida');
-  const o={nome:g('nome'),doc:dd.doc,tipo:dd.tipo,nasc,tel:t.v,whats:w.v||(t.v&&onlyDigits(t.v).length===11?t.v:''),email:email&&/^\S+@\S+\.\S+$/.test(email)?email:'',end:{cep:g('cep'),rua:g('rua'),num:g('num'),comp:g('comp'),bairro:g('bairro'),cidade:g('cidade'),uf:g('uf').toUpperCase().slice(0,2)},
+  let cidade=g('cidade').replace(/\s+/g,' ').trim(), uf=g('uf').toUpperCase().trim().slice(0,2); const mc=cidade.match(/^(.*\S)[\s\/-]+([A-Za-z]{2})$/); if(mc&&mc[1].length>2&&/^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/i.test(mc[2])){ cidade=mc[1]; uf=uf||mc[2].toUpperCase(); }
+  if(/^[A-Za-z]{2}$/.test(cidade)&&cidade.toUpperCase()===uf) cidade='';
+  const en=impEndereco(g('rua'),g('num'),g('comp')); const cepD=onlyDigits(g('cep')); if(cepD&&cepD.length!==8) av.push('CEP incompleto');
+  const fD=onlyDigits(t.v); if(fD&&(fD.length<10||fD.length>11)) av.push('telefone com '+fD.length+' dígitos — confira');
+  const bon=st.bonito!==false?impNomeBonito:(x=>String(x||'').replace(/\s+/g,' ').trim());
+  const o={nome:bon(g('nome')),doc:dd.doc,tipo:dd.tipo,nasc,tel:t.v,whats:w.v||(fD.length===11?t.v:''),email:email&&/^\S+@\S+\.\S+$/.test(email)?email.toLowerCase():'',cadastro:impData(g('cadastro')),end:{cep:cepD.length===8?cepD.slice(0,5)+'-'+cepD.slice(5):g('cep'),rua:bon(en.rua),num:en.num,comp:en.comp,bairro:bon(g('bairro').replace(/\s+/g,' ').trim()),cidade:bon(cidade),uf},
     limite:impNum(g('limite')),obs:[g('obs'),g('fantasia')?'Nome fantasia: '+g('fantasia'):'',g('codigoAntigo')?'Código no sistema antigo: '+g('codigoAntigo'):''].filter(Boolean).join(' · ')};
   let s='novo', alvo=null;
   if(!o.nome){ s='erro'; av.unshift('sem nome'); }
   else if(o.doc&&(dd.doc.length===11||dd.doc.length===14)){ alvo=DB.clientes.find(c=>onlyDigits(c.doc)===o.doc); if(alvo) s='dup'; else if(vistos.has(o.doc)){ s='duparq'; av.push('mesmo documento da linha '+vistos.get(o.doc)); } else vistos.set(o.doc,i+2); }
   return {linha:i+2,st:s,o,alvo,avisos:av}; }); }
 function impGravarClientes(R,atual){ let novos=0,at=0,ign=0;
-  R.forEach(r=>{ const o=r.o; if(r.st==='novo'){ DB.clientes.push({id:'k'+uid(),tipo:o.tipo,nome:o.nome,doc:o.doc?maskDoc(o.doc):'',nasc:o.nasc,tel:o.tel,whats:o.whats,email:o.email,end:o.end,consente:false,pontos:0,limite:o.limite!=null?o.limite:0,obs:o.obs,importado:true,criadoEm:nowISO()}); novos++; }
+  R.forEach(r=>{ const o=r.o; if(r.st==='novo'){ DB.clientes.push({id:'k'+uid(),tipo:o.tipo,nome:o.nome,doc:o.doc?maskDoc(o.doc):'',nasc:o.nasc,tel:o.tel,whats:o.whats,email:o.email,end:o.end,consente:false,pontos:0,limite:o.limite!=null?o.limite:0,obs:o.obs,importado:true,criadoEm:o.cadastro?o.cadastro+'T12:00:00.000Z':nowISO()}); novos++; }
     else if(r.st==='dup'&&atual){ const c=r.alvo; ['nome','nasc','tel','whats','email','obs'].forEach(k=>{ if(o[k]) c[k]=o[k]; }); c.end=c.end||{}; Object.keys(o.end).forEach(k=>{ if(o.end[k]) c.end[k]=o.end[k]; }); if(o.limite!=null) c.limite=o.limite; at++; }
     else ign++; });
   return {novos,atual:at,ign,extra:novos?' Confira a autorização de mensagens (LGPD): clientes importados entram sem autorização marcada.':''}; }
 
 function impPrepProdutos(st){ const vistos=new Map(); const existentes=allItems(true); return st.dados.linhas.map((row,i)=>{ const g=k=>impV(st,row,k); const av=[];
-  const o={nome:g('nome'),sku:g('sku'),barcode:onlyDigits(g('barcode'))===g('barcode').replace(/\s/g,'')?g('barcode').replace(/\s/g,''):g('barcode'),preco:impNum(g('preco')),custo:impNum(g('custo')),estoque:impNum(g('estoque')),estMin:impNum(g('estMin')),categoria:g('categoria'),unidade:(g('unidade')||'UN').toUpperCase().slice(0,6),ncm:onlyDigits(g('ncm')),fornecedor:g('fornecedor'),descricao:g('descricao')};
+  const o={nome:g('nome').replace(/\s+/g,' ').trim(),sku:g('sku'),barcode:onlyDigits(g('barcode'))===g('barcode').replace(/\s/g,'')?g('barcode').replace(/\s/g,''):g('barcode'),preco:impNum(g('preco')),custo:impNum(g('custo')),estoque:impNum(g('estoque')),estMin:impNum(g('estMin')),categoria:g('categoria'),unidade:(g('unidade')||'UN').toUpperCase().slice(0,6),ncm:onlyDigits(g('ncm')),fornecedor:g('fornecedor'),descricao:g('descricao')};
+  if(!st.map.barcode&&o.sku&&/^\d{8}$|^\d{12,14}$/.test(o.sku)){ const c=o.sku.length===12?'0'+o.sku:o.sku.length===14&&o.sku[0]==='0'?o.sku.slice(1):o.sku; if(c.length===8||validEAN(c)) o.barcode=c; }
+  if(!o.categoria&&st.catAuto!==false){ o.categoria=impCategoriaAuto(o.nome); o.catAuto=true; }
+  if(o.preco===0){ av.push('preço de venda zerado — entra INATIVO'); o.inativo=true; }
   if(/e\+/i.test(o.barcode)){ av.push('código de barras em notação científica (Excel) — será gerado outro'); o.barcode=''; }
   if(o.barcode&&/^\d{13}$/.test(o.barcode)&&!validEAN(o.barcode)) av.push('EAN com dígito inválido');
   if(o.custo==null||!(o.custo>0)) av.push('sem custo de compra — informe depois (obrigatório)');
@@ -2989,7 +3007,7 @@ function impGravarProdutos(R,atual,arq){ let novos=0,at=0,ign=0; const catCache=
   R.forEach(r=>{ const o=r.o;
     if(r.st==='novo'){ let bc=o.barcode&&!usados.has(o.barcode)&&!(/^\d{13}$/.test(o.barcode)&&!validEAN(o.barcode))?o.barcode:''; if(!bc){ do{ bc=genEAN(); }while(usados.has(bc)); } usados.add(bc);
       let sku=o.sku; if(!sku||skus.has(sku.toLowerCase())){ let n=DB.produtos.length+1; do{ sku='LDO-'+String(n++).padStart(4,'0'); }while(skus.has(sku.toLowerCase())); } skus.add(sku.toLowerCase());
-      const p={id:'p'+uid(),nome:o.nome,descricao:o.descricao,sku,barcode:bc,categoriaId:cat(o.categoria),tradicao:'Universal',fornecedorId:forn(o.fornecedor),fornecedoresAlt:[],fotos:[],custo:0,preco:r2(o.preco),precoPromo:'',promoIni:'',promoFim:'',unidade:o.unidade||'UN',estMin:o.estMin||0,estMax:0,ativo:true,tipo:'simples',atributos:[],variacoes:[],kitItens:[],ncm:o.ncm,cfop:'5102',importado:true,criadoEm:nowISO()};
+      const p={id:'p'+uid(),nome:o.nome,descricao:o.descricao,sku,barcode:bc,categoriaId:cat(o.categoria),tradicao:'Universal',fornecedorId:forn(o.fornecedor),fornecedoresAlt:[],fotos:[],custo:0,preco:r2(o.preco),precoPromo:'',promoIni:'',promoFim:'',unidade:o.unidade&&o.unidade.length<=3?o.unidade:'UN',estMin:o.estMin||0,estMax:0,ativo:!o.inativo,tipo:'simples',atributos:[],variacoes:[],kitItens:[],ncm:o.ncm,cfop:'5102',importado:true,criadoEm:nowISO()};
       setCusto(p,null,o.custo||0,'Importação ('+arq+')',0); if(!(o.custo>0)) semCusto.push(p.nome);
       DB.produtos.push(p); novos++; if(o.estoque>0) iniciais.push({key:p.id,dep:DB.config.depPadrao,tipo:'entrada',anterior:0,nova:o.estoque,diferenca:o.estoque,motivo:'Saldo inicial importado do sistema antigo'}); }
     else if(r.st==='dup'&&atual){ const it=r.alvo, p=it.prod; if(o.nome&&!it.v) p.nome=o.nome; if(o.preco!=null){ if(it.v) it.v.preco=r2(o.preco); else p.preco=r2(o.preco); } if(o.custo>0) setCusto(p,it.v,o.custo,'Importação ('+arq+')');
@@ -3001,6 +3019,26 @@ function impGravarProdutos(R,atual,arq){ let novos=0,at=0,ign=0; const catCache=
     extra+=isAdmin()?' Saldos iniciais lançados.':' Os saldos iniciais foram para aprovação do administrador.'; }
   if(semCusto.length) extra+=` ${semCusto.length} produto(s) sem custo de compra: complete o custo no cadastro.`;
   return {novos,atual:at,ign,extra}; }
+
+/* ---------- ajustes para dados do sistema antigo ---------- */
+const IMP_PART=new Set(['de','da','do','das','dos','e','di','du','del','van','von']);
+function impNomeBonito(s){ s=String(s||'').replace(/\s+/g,' ').trim(); if(!s||s!==s.toUpperCase()||!/[A-ZÀ-Ý]/.test(s)) return s;
+  return s.toLowerCase().split(' ').map((w,i)=>i>0&&IMP_PART.has(w)?w:w.replace(/^(\p{L})/u,c=>c.toUpperCase())).join(' '); }
+function impEndereco(rua,num,comp){ rua=String(rua||'').replace(/\s+/g,' ').trim(); if(num||!rua) return {rua,num:num||'',comp:comp||''};
+  const m=rua.match(/^(.*?\D)[,\s]+(?:n[°ºo.]?\s*)?(\d{1,6}[a-z]?)(?:\s*[\/,-]?\s*(.+))?$/i); if(m&&m[1].trim().length>2) return {rua:m[1].replace(/[,\s]+$/,'').trim(),num:m[2],comp:comp||(m[3]||'').trim()};
+  return {rua,num:'',comp:comp||''}; }
+const IMP_CAT_REGRAS=[['Velas',['vela','velas','lamparina','pavio']],['Incensos e defumação',['incenso','incensos','incensario','nag','defumador','defumadores','bombita','carvao','resina','mirra','palo','salvia','cone','cones','defumacao']],
+  ['Cristais e pedras',['pedra','pedras','drusa','drusas','quartzo','ametista','calcita','cristal','cristais','turmalina','citrino','selenita','obsidiana','pirita','agata','geodo','jaspe','sodalita','fluorita','hematita','onix','quartzos','cianita','amazonita','labradorita']],
+  ['Imagens e estátuas',['imagem','imagens','buda','budas','sao','santa','santo','nossa','escultura','estatua','anjo','ganesha','orixa','exu','pomba','iemanja','oxum','ogum','xango','oxossi','preto','cigana','cigano','jesus','deus','deusa','divino','busto','indio','indian','cranio','aguia','coruja','gato','elefante','leao','fada','bruxa','guerreiro','anubis','ze','familia','casal','crucifixo','cruz','mascara','rosario']],
+  ['Tarô e oráculos',['baralho','taro','tarot','oraculo','runas','runa','pendulo','cartas']],
+  ['Japamalas, terços e guias',['guia','guias','colar','colares','terco','japamala','fio','fios','micanga','micangas','pulseira','pulseiras','pingente','pingentes','corrente','correntes','cordao','brinco','brincos','anel','aneis','bracelete','gargantilha','pigentes','figa']],
+  ['Óleos e essências',['oleo','oleos','essencia','essencias','difusor','difusores','aromatizador','sache','perfume','colonia','spray','extrato']],
+  ['Ervas e banhos',['erva','ervas','cha','chas','banho','banhos','po','pos','pemba','pembas','firma','firmas','sabonete','sabonetes','sal','arruda','alecrim','folha','folhas','alfazema','anil','dende','mel','fava','sabao','rape','licor','catalizador']],
+  ['Charutos e cachimbos',['charuto','charutos','cachimbo','cachimbos','fumo','cigarrilha','piteira','palheiro']],
+  ['Livros',['livro','livros','apostila']],
+  ['Decoração e ambiente',['sino','sinos','fonte','fontes','adorno','adornos','castical','porta','caixa','caixas','copo','copos','filtro','mandala','quadro','vaso','prato','taca','alguidar','quartinha','tigela','bandeja','enfeite','cesta','gamela','chapeu','vassoura','caneca','relogio','pano','luminaria','sineta','estrela','turibulo','caldeirao','ampulheta','chave','ofertorio','adaga','arvore','arvores','pena','maraca','flauta','saia','lencos','coite','olho']]];
+function impNorm2(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); }
+function impCategoriaAuto(nome){ const ws=impNorm2(nome); for(const w of ws){ for(const [cat,ks] of IMP_CAT_REGRAS) if(ks.includes(w)) return cat; } return 'Outros (importados)'; }
 
 
 window.addEventListener('DOMContentLoaded',boot);
