@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612131702">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612131712">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -964,7 +964,7 @@ function renderAbertura(){
 }
 function logout(){ if(window.CLOUD_ON) return cloudLogout(); audit('Logout',''); saveDB(); ME=null; store.sdel('ldo_uid'); renderLogin(); }
 function renderShell(){
-  document.body.innerHTML=`<div id="app"><aside class="side" id="side"><div class="brandbox"><img src="${LOGO_SRC()}" alt="Luz do Oriente"></div><nav class="nav" id="nav"></nav><div style="margin-top:auto;padding:8px 10px">${window.CLOUD_ON&&!isStandalone()?'<button class="btn sm installbtn '+(_bip||isIOS()?'':'hidden')+'" style="width:100%;justify-content:center;background:transparent;color:var(--gold-2);border-color:#3a3220">📲 Instalar app</button>':''}<div class="tiny" style="padding:6px 6px;color:#7c7056">Gestão Luz do Oriente · ${window.CLOUD_ON?'v1.0':'demo v1'}</div></div></aside>
+  document.body.innerHTML=`<div id="app"><aside class="side" id="side"><div class="brandbox"><img src="${LOGO_SRC()}" alt="Luz do Oriente"></div><nav class="nav" id="nav"></nav><div style="margin-top:auto;padding:8px 10px">${window.CLOUD_ON&&!isStandalone()?'<button class="btn sm installbtn '+(_bip||isIOS()?'':'hidden')+'" style="width:100%;justify-content:center;background:transparent;color:var(--gold-2);border-color:#3a3220">📲 Instalar app</button>':''}<div class="tiny" style="padding:6px 6px;color:#7c7056">Gestão Luz do Oriente · ${window.CLOUD_ON?'versão '+buildLabel():'demo v1'}</div></div></aside>
   <div class="main">${window.CLOUD_ON?'':'<div class="demo-banner">Versão de demonstração: os dados ficam salvos só neste navegador. E-mails e WhatsApp são simulados e ficam registrados em “E-mails e avisos”.</div>'}
   <header class="top"><button class="burger" id="burger" aria-label="Menu">☰</button><div class="title" id="ptitle"></div><div class="grow"></div>
   ${window.CLOUD_ON?'<span class="syncpill" id="syncpill"></span>':''}<button class="cashpill" id="cashpill"></button><button class="bell" id="bell" aria-label="Avisos">🔔<span class="dot hidden" id="belln"></span></button>
@@ -1062,6 +1062,18 @@ function runAutomations(){
   saveDB();
 }
 setInterval(()=>{ if(ME&&DB){ runAutomations(); refreshTop(); } },5*60*1000);
+
+/* ---------- versão do sistema e aviso de atualização ---------- */
+function buildAtual(){ const m=document.querySelector('meta[name=build]'); return m?m.content:''; }
+function buildLabel(){ const b=buildAtual(); return b.length>=12?`${b.slice(6,8)}/${b.slice(4,6)} ${b.slice(8,10)}:${b.slice(10,12)}`:'1.0'; }
+let _avisoVersao=false;
+async function checarVersaoNova(){ if(!window.LDO_PWA||_avisoVersao||!buildAtual()) return;
+  try{ const t=await (await fetch('./index.html?v='+Date.now(),{cache:'no-store'})).text(); const m=t.match(/<meta name="build" content="(\d+)"/); if(!m||m[1]<=buildAtual()) return;
+    _avisoVersao=true; const d=document.createElement('div'); d.id='novaversao'; d.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;background:#14110b;color:#f3e3b5;border:1px solid #b8913a;border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;font-size:14px';
+    d.innerHTML='✨ Há uma versão nova do sistema. <button class="btn sm pri" id="nvok">Atualizar agora</button>'; document.body.appendChild(d);
+    d.querySelector('#nvok').onclick=async()=>{ try{ if(window.CL&&typeof cloudFlushNow==='function') await cloudFlushNow(); }catch(e){} try{ const rs=await navigator.serviceWorker?.getRegistrations?.(); if(rs) await Promise.all(rs.map(r=>r.update().catch(()=>{}))); const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); }catch(e){} location.reload(); };
+  }catch(e){} }
+if(window.LDO_PWA){ setTimeout(checarVersaoNova,8000); setInterval(checarVersaoNova,5*60*1000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checarVersaoNova(); }); }
 
 /* ============ Painel principal ============ */
 const DASH = {key:'30',custom:{}};
