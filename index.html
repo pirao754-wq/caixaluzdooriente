@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612131712">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612270954">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -1318,7 +1318,7 @@ function productForm(orig){
 }
 
 /* ---------- etiquetas ---------- */
-const ETQ_PADRAO={fmt:'40x25',logo:false,loja:true,nome:true,sku:true,barcode:true,preco:true,fNome:6.5,fPreco:10,hBar:8,gap:3,margem:1,offY:0};
+const ETQ_PADRAO={fmt:'40x25',logo:false,loja:true,nome:true,sku:true,barcode:true,preco:true,fNome:6.5,fPreco:10,hBar:8,gap:3,margem:1,offY:0,rot:0};
 function etqCfg(){ const c={...ETQ_PADRAO,...(DB.config.etiqueta||{})}; return c; }
 function etqHTML(it,c){ const pr=precoAtual(it); const loja=((DB.config.empresa||{}).fantasia||'Luz do Oriente').toUpperCase();
   if(c.fmt==='40x25') return `<div class="etq"><div class="etop">${c.logo?`<img src="${LOGO_SRC()}" alt="">`:''}<div class="emid">${c.loja?`<div class="eloja">${esc(loja)}</div>`:''}${c.nome?`<div class="enome">${esc(it.nome)}</div>`:''}</div></div>${c.preco?`<div class="epre">${money(pr.preco)}</div>`:''}${c.barcode?`<div class="ebar">${eanSVG(it.barcode,{h:40,mod:1.4})}</div>`:''}${c.sku?`<div class="esku">${esc(it.sku)}</div>`:''}</div>`;
@@ -1338,12 +1338,13 @@ function labelsModal(sel0=[],{after=false}={}){
     <label class="f s2">Formato${sel('fmt',[['40x25','Rolo 40×25 mm — 2 colunas'],['a4','Folha A4 (3 colunas)'],['termica','Térmica 50×30 mm — 1 coluna']],c.fmt)}</label>
     <div class="f s2">Mostrar na etiqueta<div class="row" style="flex-wrap:wrap;gap:4px 12px;margin-top:4px">${[['logo','Logo'],['loja','Nome da loja'],['nome','Nome do produto'],['preco','Preço'],['barcode','Código de barras'],['sku','Código do produto']].map(([k,l])=>`<label class="chk"><input type="checkbox" name="e_${k}" ${c[k]?'checked':''}> ${l}</label>`).join('')}</div></div>
     <label class="f">Tamanho do nome (pt)${nin('fNome',c.fNome)}</label><label class="f">Tamanho do preço (pt)${nin('fPreco',c.fPreco)}</label><label class="f">Altura do código de barras (mm)${nin('hBar',c.hBar)}</label>
-    <label class="f">Espaço entre colunas (mm)${nin('gap',c.gap)}</label><label class="f">Margem esquerda (mm)${nin('margem',c.margem)}</label><label class="f">Ajuste vertical (mm)${nin('offY',c.offY)}</label></div></form>
+    <label class="f">Espaço entre colunas (mm)${nin('gap',c.gap)}</label><label class="f">Margem esquerda (mm)${nin('margem',c.margem)}</label><label class="f">Ajuste vertical (mm)${nin('offY',c.offY)}</label>
+    <label class="f s2">Posição na impressora${sel('rot',[['0','Normal'],['90','Girar 90° (se saiu de lado)'],['270','Girar 270° (se saiu de lado e de cabeça para baixo)']],String(c.rot||0))}</label></div></form>
     <div class="tiny muted" style="margin-top:6px">Os ajustes ficam salvos. Use “espaço entre colunas”, “margem” e “ajuste vertical” para alinhar com o rolo da sua impressora.</div><button class="btn sm" id="lbreset" style="margin-top:6px">Voltar ao padrão</button></div>
     <div><h4>Pré-visualização (tamanho real)</h4><div id="lbp" style="background:#eee;padding:10px;border-radius:8px;overflow:auto"></div><div class="small muted" id="lbinfo" style="margin-top:6px"></div></div></div>`,
-  foot:`<button class="btn" data-x2>Fechar</button><button class="btn pri" id="lbprint">🖨 Imprimir</button>`,onMount(el,mm){
+  foot:`<button class="btn" data-x2>Fechar</button><button class="btn" id="lbteste">🧪 Imprimir 1 linha de teste</button><button class="btn pri" id="lbprint">🖨 Imprimir</button>`,onMount(el,mm){
     $('[data-x2]',el).onclick=mm.close;
-    const readCfg=()=>{ const v=formVals($('#lbc',el)); Object.assign(c,{fmt:v.fmt,logo:v.e_logo,loja:v.e_loja,nome:v.e_nome,preco:v.e_preco,barcode:v.e_barcode,sku:v.e_sku,fNome:Math.max(4,Math.min(14,v.fNome||6.5)),fPreco:Math.max(5,Math.min(20,v.fPreco||10)),hBar:Math.max(4,Math.min(14,v.hBar||8)),gap:Math.max(0,Math.min(10,v.gap||0)),margem:Math.max(0,Math.min(10,v.margem||0)),offY:Math.max(-5,Math.min(5,v.offY||0))}); };
+    const readCfg=()=>{ const v=formVals($('#lbc',el)); Object.assign(c,{fmt:v.fmt,logo:v.e_logo,loja:v.e_loja,nome:v.e_nome,preco:v.e_preco,barcode:v.e_barcode,sku:v.e_sku,fNome:Math.max(4,Math.min(14,v.fNome||6.5)),fPreco:Math.max(5,Math.min(20,v.fPreco||10)),hBar:Math.max(4,Math.min(14,v.hBar||8)),gap:Math.max(0,Math.min(10,v.gap||0)),margem:Math.max(0,Math.min(10,v.margem||0)),offY:Math.max(-5,Math.min(5,v.offY||0)),rot:+v.rot||0}); };
     $$('#lbc [name]',el).forEach(x=>{ x.oninput=()=>{ readCfg(); prev(); }; x.onchange=x.oninput; });
     $('#lbreset',el).onclick=()=>{ Object.assign(c,ETQ_PADRAO); DB.config.etiqueta={...ETQ_PADRAO}; saveDB(); mm.close(); labelsModal(sel1,{after}); };
     const total=()=>sel1.reduce((a,s)=>a+s.qtd,0);
@@ -1360,14 +1361,23 @@ function labelsModal(sel0=[],{after=false}={}){
     $('#lbest',el).onclick=()=>addKeys(allItems().filter(i=>controlaEstoque(i.prod)&&estFisico(i.key)>0).map(i=>i.key),k=>Math.min(500,Math.max(1,Math.round(estFisico(k)))));
     $('#lblimp',el).onclick=()=>{ sel1=[]; draw(); };
     $('#lbprint',el).onclick=()=>{ readCfg(); DB.config.etiqueta={...c}; const all=[]; sel1.forEach(s=>{ const it=itemByKey(s.key); if(it) for(let i=0;i<s.qtd;i++) all.push(it); }); if(!all.length){ toast('Nada para imprimir.'); return; }
-      if(c.fmt==='40x25'){ const W=80+c.gap+c.margem*2; let h=''; for(let i=0;i<all.length;i+=2) h+=`<div class="erow">${etqHTML(all[i],c)}${all[i+1]?etqHTML(all[i+1],c):'<div class="etq"></div>'}</div>`;
-        printHTML('Etiquetas 40x25',h,{css:etqCSS(c)+`@page{size:${W}mm 25mm;margin:0}body{margin:0}.erow{height:25mm;overflow:hidden;page-break-after:always;break-after:page}.erow:last-child{page-break-after:auto;break-after:auto}`}); }
+      if(c.fmt==='40x25'){ imprimir40x25(all,c); }
       else if(c.fmt==='termica') printHTML('Etiquetas',all.map(it=>`<div style="page-break-after:always;display:flex;justify-content:center">${etqHTML(it,c).replace('width:62mm','width:46mm').replace('border:1px dashed #bbb','border:0')}</div>`).join(''),{css:'@page{size:50mm 30mm;margin:1mm}body{margin:0}'});
       else printHTML('Etiquetas',`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4mm">${all.map(it=>etqHTML(it,c)).join('')}</div>`,{css:'@page{size:A4;margin:8mm}'});
       audit('Etiquetas impressas',all.length+' etiqueta(s) — '+({'40x25':'40×25 mm 2 colunas',a4:'A4',termica:'50×30 mm'})[c.fmt]); saveDB(); };
+    $('#lbteste',el).onclick=()=>{ readCfg(); DB.config.etiqueta={...c}; saveDB(); const it=(sel1.length&&itemByKey(sel1[0].key))||allItems()[0]; if(!it){ toast('Cadastre um produto primeiro.'); return; } if(c.fmt==='40x25') imprimir40x25([it,it],c); else toast('O teste é para o rolo 40×25.'); };
     draw();
   }});
 }
+
+/* rolo 40x25 com 2 colunas — com opção de girar para impressoras que puxam a etiqueta “de pé” */
+function imprimir40x25(all,c){ const W=80+c.gap+c.margem*2; let rows=[]; for(let i=0;i<all.length;i+=2) rows.push(`<div class="erow">${etqHTML(all[i],c)}${all[i+1]?etqHTML(all[i+1],c):'<div class="etq"></div>'}</div>`);
+  const rot=+c.rot||0; let css=etqCSS(c)+'body{margin:0}', h;
+  if(!rot){ css+=`@page{size:${W}mm 25mm;margin:0}.erow{width:${W}mm;height:25mm;overflow:hidden;page-break-after:always;break-after:page}.erow:last-child{page-break-after:auto;break-after:auto}`; h=rows.join(''); }
+  else { css+=`@page{size:25mm ${W}mm;margin:0}.rw{width:25mm;height:${W}mm;position:relative;overflow:hidden;page-break-after:always;break-after:page}.rw:last-child{page-break-after:auto;break-after:auto}
+      .rw>.erow{position:absolute;top:0;left:0;width:${W}mm;height:25mm;overflow:hidden;transform-origin:0 0;transform:${rot===90?'rotate(90deg) translateY(-25mm)':`rotate(-90deg) translateX(-${W}mm)`}}`;
+    h=rows.map(r=>`<div class="rw">${r}</div>`).join(''); }
+  printHTML('Etiquetas 40x25',h,{css}); }
 
 /* ============ Estoque ============ */
 const MOVT = {entrada:['good','Entrada'],saida:['warn','Saída'],venda:['info','Venda'],devolucao:['good','Devolução'],ajuste:['brand','Ajuste'],perda:['bad','Perda/avaria'],consumo:['warn','Consumo interno'],transferencia:['','Transferência'],inventario:['brand','Inventário'],cancelamento:['good','Cancelamento'],compra:['good','Compra']};
@@ -1471,7 +1481,7 @@ PAGES.pdv = (el)=>{
   const cx=myOpenCaixa();
   if(!cx){ el.innerHTML=`<div class="card center" style="max-width:520px;margin:30px auto"><h2>Caixa fechado</h2><p class="muted">Para registrar vendas, abra o caixa com o fundo de troco inicial.</p><button class="btn pri lg" id="abr">Abrir caixa</button></div>`; $('#abr').onclick=()=>abrirCaixaModal(()=>go('pdv')); return; }
   el.innerHTML=`<div class="pdv"><div class="card"><div style="position:relative"><input class="in" id="ps" placeholder="🔎 Bipe o código de barras ou busque por nome / SKU (Enter adiciona)" autocomplete="off" style="font-size:16px;padding:12px 14px"><div class="search-res hidden" id="psr"></div></div>
-    <div id="cart" style="margin-top:12px"></div><div class="row between" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="btn sm gold" id="pvp">🎁 Vender vale-presente</button><span class="tiny muted">Atalhos: <b>F2</b> finalizar · <b>F4</b> cliente · <b>F8</b> desconto · <b>Esc</b> limpar busca</span></div></div>
+    <div id="cart" style="margin-top:12px"></div><div class="row between" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="btn sm gold" id="pvp">🎁 Vender vale-presente</button><span class="tiny muted">Atalhos: <b>F2</b> finalizar · <b>F4</b> cliente · <b>F6</b> preço · <b>F8</b> desconto · <b>Esc</b> limpar busca</span></div></div>
     <div class="grid" style="gap:12px"><div class="card"><div class="card-h"><h3 style="margin:0">Cliente</h3><button class="btn sm" id="pcli">F4 · Buscar / cadastrar</button></div><div id="pclibox"></div></div>
     <div class="card"><div class="fgrid" style="grid-template-columns:1fr 1fr"><label class="f s2">Vendedor${sel('vend',DB.users.filter(u=>u.ativo&&can('pdv','criar',u)).map(u=>[u.id,u.nome]),PDV.vendedorId,'id="pvend"')}</label>
       <div class="f s2">Desconto <span class="tiny muted">(seu limite: ${DB.perfis[ME.perfil].descMax}%)</span><div class="row" style="gap:6px;flex-wrap:nowrap">${sel('dt',[['%','%'],['R$','R$']],PDV.desc.tipo,'id="pdt" style="width:70px"')}<input class="in" id="pdv-d" inputmode="decimal" value="${PDV.desc.valor?String(PDV.desc.valor).replace('.',','):''}" placeholder="0"></div></div>
@@ -1497,9 +1507,10 @@ PAGES.pdv = (el)=>{
     else { box.innerHTML=`<label class="f">CPF do consumidor ${DB.config.cpfObrigatorio?'<span style="color:var(--bad)">* obrigatório</span>':''}<input class="in" id="pcpf" inputmode="numeric" placeholder="000.000.000-00" value="${esc(PDV.cpf)}"></label><div class="tiny muted" style="margin-top:4px">Se o cliente já é cadastrado, busque pelo botão acima — o CPF vem do cadastro.</div>`; const ci=$('#pcpf'); ci.oninput=()=>{ PDV.cpf=ci.value; const d=onlyDigits(ci.value); if(d.length===11){ const k=DB.clientes.find(x=>onlyDigits(x.doc)===d); if(k){ PDV.clienteId=k.id; PDV.cpf=k.doc; toast('Cliente encontrado: '+k.nome,'good'); drawCli(); return; } ci.value=maskDoc(d); } }; }
   };
   const drawCart=()=>{ const t=pdvTotals();
-    $('#cart').innerHTML=PDV.itens.length?`<div class="tbl-wrap"><table class="t"><thead><tr><th>Item</th><th class="num">Qtd</th><th class="num">Unit.</th><th class="num">Total</th><th></th></tr></thead><tbody>${PDV.itens.map((i,k)=>`<tr><td><b>${esc(i.nome)}</b>${i.promo?`<div class="tiny" style="color:var(--good)">${esc(i.promo)} (de ${money(i.original)})</div>`:''}${i.tipo==='encomenda'?'<div class="tiny b warn">sob encomenda</div>':''}</td><td class="num">${i.vp?'1':`<div class="row nowrap" style="gap:2px;justify-content:flex-end"><button class="iconbtn" data-m="${k}">−</button><input class="in qty" data-q="${k}" value="${i.qtd}" style="width:52px;padding:4px"><button class="iconbtn" data-p="${k}">＋</button></div>`}</td><td class="num">${money(i.preco)}</td><td class="num"><b>${money(i.preco*i.qtd)}</b></td><td><button class="iconbtn" data-r="${k}" title="Remover">🗑</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="padding:50px 10px">🛒<br>Carrinho vazio — bipe um produto para começar.</div>';
+    $('#cart').innerHTML=PDV.itens.length?`<div class="tbl-wrap"><table class="t"><thead><tr><th>Item</th><th class="num">Qtd</th><th class="num">Unit.</th><th class="num">Total</th><th></th></tr></thead><tbody>${PDV.itens.map((i,k)=>`<tr><td><b>${esc(i.nome)}</b>${i.promo?`<div class="tiny" style="color:var(--good)">${esc(i.promo)} (de ${money(i.original)})</div>`:''}${i.tipo==='encomenda'?'<div class="tiny b warn">sob encomenda</div>':''}</td><td class="num">${i.vp?'1':`<div class="row nowrap" style="gap:2px;justify-content:flex-end"><button class="iconbtn" data-m="${k}">−</button><input class="in qty" data-q="${k}" value="${i.qtd}" style="width:52px;padding:4px"><button class="iconbtn" data-p="${k}">＋</button></div>`}</td><td class="num">${i.vp?money(i.preco):`<button class="btn sm" data-ep="${k}" title="Alterar o preço deste item" style="padding:3px 8px">${money(i.preco)} ✏️</button>${i.precoTabela!=null&&i.precoTabela!==i.preco?`<div class="tiny muted">tabela ${money(i.precoTabela)}</div>`:''}`}</td><td class="num"><b>${money(i.preco*i.qtd)}</b></td><td><button class="iconbtn" data-r="${k}" title="Remover">🗑</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="padding:50px 10px">🛒<br>Carrinho vazio — bipe um produto para começar.</div>';
     const setQ=(k,q)=>{ const i=PDV.itens[k]; if(q<=0){ PDV.itens.splice(k,1); drawCart(); return; } const it=itemByKey(i.key); if(it&&(controlaEstoque(it.prod)||it.prod.tipo==='kit')&&q>estDisp(i.key)){ toast('Estoque insuficiente (disponível: '+num(estDisp(i.key))+').','bad'); drawCart(); return; } i.qtd=q; drawCart(); };
     $$('#cart [data-m]').forEach(b=>b.onclick=()=>setQ(+b.dataset.m,PDV.itens[+b.dataset.m].qtd-1)); $$('#cart [data-p]').forEach(b=>b.onclick=()=>setQ(+b.dataset.p,PDV.itens[+b.dataset.p].qtd+1)); $$('#cart [data-q]').forEach(b=>b.onchange=()=>setQ(+b.dataset.q,Math.round(pnum(b.value)))); $$('#cart [data-r]').forEach(b=>b.onclick=()=>{ PDV.itens.splice(+b.dataset.r,1); drawCart(); });
+    $$('#cart [data-ep]').forEach(b=>b.onclick=()=>pdvEditarPreco(PDV.itens[+b.dataset.ep],()=>{ drawCart(); s.focus(); }));
     if(PDV.cupom && typeof cupomCheck(PDV.cupom.codigo,t.sub-t.dm,PDV.clienteId)==='string'){ toast('Cupom removido: '+cupomCheck(PDV.cupom.codigo,t.sub-t.dm,PDV.clienteId)); PDV.cupom=null; $('#pcup').value=''; $('#pcupb').textContent='Aplicar'; return drawCart(); }
     $('#tsub').textContent=money(t.sub); $('#tdesc').textContent=t.desconto?'− '+money(t.desconto):money(0); $('#ttot').textContent=money(t.total);
   };
@@ -1511,7 +1522,7 @@ PAGES.pdv = (el)=>{
   $('#pcli').onclick=()=>clientePicker(c=>{ PDV.clienteId=c.id; PDV.cpf=c.doc; drawCli(); drawCart(); });
   $('#pclear').onclick=async()=>{ if(!PDV.itens.length) return; if(await confirmBox('Cancelar a venda em andamento e limpar o carrinho?',{danger:true,ok:'Limpar'})){ pdvReset(); rerender(); } };
   $('#pfin').onclick=finalizar;
-  const keys=e=>{ if(ROUTE.r!=='pdv'||$('.ov')) return; if(e.key==='F2'){ e.preventDefault(); finalizar(); } else if(e.key==='F4'){ e.preventDefault(); $('#pcli').click(); } else if(e.key==='F8'){ e.preventDefault(); $('#pdv-d').focus(); } };
+  const keys=e=>{ if(ROUTE.r!=='pdv'||$('.ov')) return; if(e.key==='F2'){ e.preventDefault(); finalizar(); } else if(e.key==='F4'){ e.preventDefault(); $('#pcli').click(); } else if(e.key==='F8'){ e.preventDefault(); $('#pdv-d').focus(); } else if(e.key==='F6'){ e.preventDefault(); const k=PDV.itens.length-1; if(k>=0&&!PDV.itens[k].vp) pdvEditarPreco(PDV.itens[k],()=>{ drawCart(); s.focus(); }); } };
   document.removeEventListener('keydown',window._pdvKeys||(()=>{})); window._pdvKeys=keys; document.addEventListener('keydown',keys);
   drawCli(); drawCart(); setTimeout(()=>s.focus(),50);
 
@@ -1576,7 +1587,7 @@ function pagamentoModal(t){
 async function concluirVenda(t,pays,troco){
   const cx=myOpenCaixa(); const cli=PDV.clienteId?cliById(PDV.clienteId):null;
   const num_=await nextNum('venda');
-  const v={id:'s'+uid(),num:num_,data:nowISO(),clienteId:cli?cli.id:null,cpf:cli?cli.doc:maskDoc(PDV.cpf),clienteNome:cli?cli.nome:'Consumidor',vendedorId:PDV.vendedorId,operadorId:ME.id,caixaId:cx.id,itens:PDV.itens.map(i=>{ const o={key:i.key,prodId:i.prodId,nome:i.nome,qtd:i.qtd,preco:i.preco,custo:i.custo,original:i.original}; if(i.vp) o.vp={...i.vp}; return o; }),subtotal:t.sub,desconto:t.desconto,descManual:t.dm,descCupom:t.dc,descAutorizadoPor:PDV.descAut?PDV.descAut.userId:null,cupom:PDV.cupom?PDV.cupom.codigo:'',total:t.total,pagamentos:pays.map(p=>{ const o={forma:p.forma,valor:p.valor}; if(p.parcelas) o.parcelas=p.parcelas; if(p.voucher) o.voucher=p.voucher; if(p.autorizadoPor) o.autorizadoPor=p.autorizadoPor; return o; }),troco,status:'concluida',devolucoes:[],canal:'Loja física',pontos:0};
+  const v={id:'s'+uid(),num:num_,data:nowISO(),clienteId:cli?cli.id:null,cpf:cli?cli.doc:maskDoc(PDV.cpf),clienteNome:cli?cli.nome:'Consumidor',vendedorId:PDV.vendedorId,operadorId:ME.id,caixaId:cx.id,itens:PDV.itens.map(i=>{ const o={key:i.key,prodId:i.prodId,nome:i.nome,qtd:i.qtd,preco:i.preco,custo:i.custo,original:i.original}; if(i.vp) o.vp={...i.vp}; if(i.precoTabela!=null&&i.precoTabela!==i.preco){ o.precoTabela=i.precoTabela; o.precoAlteradoPor=i.precoAlteradoPor||ME.id; } return o; }),subtotal:t.sub,desconto:t.desconto,descManual:t.dm,descCupom:t.dc,descAutorizadoPor:PDV.descAut?PDV.descAut.userId:null,cupom:PDV.cupom?PDV.cupom.codigo:'',total:t.total,pagamentos:pays.map(p=>{ const o={forma:p.forma,valor:p.valor}; if(p.parcelas) o.parcelas=p.parcelas; if(p.voucher) o.voucher=p.voucher; if(p.autorizadoPor) o.autorizadoPor=p.autorizadoPor; return o; }),troco,status:'concluida',devolucoes:[],canal:'Loja física',pontos:0};
   // 1. baixa do estoque
   v.itens.forEach(i=>stockForSale(i.key,i.qtd,'venda','Venda #'+v.num,v.id,-1));
   // 2. financeiro: crediário gera parcelas; vale baixa saldo
@@ -1590,6 +1601,7 @@ async function concluirVenda(t,pays,troco){
   DB.vendas.push(v);
   DB.fiscal.unshift({id:uid(),vendaId:v.id,num:v.num,tipo:'NFC-e',data:v.data,valor:v.total,status:'pendente',obs:'Aguardando integração com provedor fiscal'});
   audit('Venda registrada','#'+v.num+' — '+money(v.total)+(v.descAutorizadoPor?' (desconto autorizado por '+uname(v.descAutorizadoPor)+')':''));
+  v.itens.filter(i=>i.precoTabela!=null).forEach(i=>audit('Preço alterado na venda',`#${v.num} — ${i.nome}: ${money(i.precoTabela)} → ${money(i.preco)} (por ${uname(i.precoAlteradoPor)})`));
   const avc=checkAvisoCat(); saveDB(); pdvReset();
   reciboModal(v,true);
   if(vpsNovos.length) setTimeout(()=>valePresenteImprimir(vpsNovos,true),300);
@@ -1759,6 +1771,23 @@ function fechamentoCaixaTexto(cx,t,cont,d){ const vs=DB.vendas.filter(v=>v.caixa
   L.push('','RESUMO FINANCEIRO DO DIA (dinheiro na gaveta)',`Fundo de troco inicial: ${money(cx.fundo)}`,`+ Vendas em dinheiro: ${money(t.formas.dinheiro||0)}`,`+ Reforços: ${money(t.reforcos)}`,`+ Recebimentos: ${money(t.recebimentos)}`,`− Sangrias: ${money(t.sangrias)}`,`− Devoluções: ${money(t.devolucoes)}`,`= Esperado: ${money(t.esperadoDinheiro)}`,`Contado: ${money(cont)} · Diferença: ${money(d)}${d?' ⚠':' ✅'}`);
   L.push('',`Entradas totais do caixa (todas as formas + recebimentos): ${money(r2(t.total+t.recebimentos))}`);
   return L.join('\n'); }
+
+/* alterar o preço de um item na hora da venda — abaixo do limite de desconto do perfil precisa de autorização */
+function pdvEditarPreco(i,done){ const tab=i.precoTabela!=null?i.precoTabela:i.preco; const lim=(DB.perfis[ME.perfil]||{}).descMax||0;
+  modal({title:'✏️ Alterar preço',size:'narrow',body:`<p><b>${esc(i.nome)}</b></p><div class="small muted">Preço de tabela: <b>${money(tab)}</b>${i.qtd>1?' · quantidade '+num(i.qtd):''}</div>
+    <label class="f" style="margin-top:10px">Novo preço unitário (R$)<input class="in" id="epv" inputmode="decimal" value="${String(i.preco.toFixed(2)).replace('.',',')}" style="font-size:20px;font-weight:700"></label>
+    <div class="small" id="epi" style="margin-top:6px;min-height:1.2em"></div>${isAdmin()?'':`<div class="tiny muted" style="margin-top:6px">Reduções acima de ${lim}% precisam de autorização do gerente/administrador.</div>`}`,
+    foot:`${i.precoTabela!=null&&i.precoTabela!==i.preco?'<button class="btn" id="epr">Voltar ao preço de tabela</button>':''}<button class="btn" data-x>Cancelar</button><button class="btn pri" id="epok">Aplicar</button>`,onMount(el,m){
+      const inp=$('#epv',el); setTimeout(()=>{ inp.focus(); inp.select(); },30);
+      const info=()=>{ const v=pnum(inp.value); const d=tab>0?(tab-v)/tab*100:0; $('#epi',el).innerHTML=!(v>=0)?'':v<tab?`<span style="color:var(--bad)">− ${money(tab-v)} (${num(d,1)}% abaixo da tabela)</span>`:v>tab?`<span style="color:var(--good)">+ ${money(v-tab)} acima da tabela</span>`:''; };
+      inp.oninput=info; info();
+      $('[data-x]',el).onclick=m.close; const rb=$('#epr',el); if(rb) rb.onclick=()=>{ i.preco=tab; delete i.precoTabela; delete i.precoAlteradoPor; m.close(); done(); };
+      const ok=async()=>{ const v=r2(pnum(inp.value)); if(!(v>=0)||!isFinite(v)){ toast('Informe um preço válido.','bad'); return; }
+        if(v===tab){ i.preco=tab; delete i.precoTabela; delete i.precoAlteradoPor; m.close(); done(); return; }
+        let por=ME.id; const pct=tab>0?(tab-v)/tab*100:0;
+        if(v<tab&&!isAdmin()&&pct>lim+0.001){ const a=await authorize(`Preço de “${i.nome}” reduzido ${num(pct,1)}% (de ${money(tab)} para ${money(v)}) — acima do seu limite de ${lim}%`,u=>u.perfil==='admin'||((DB.perfis[u.perfil]||{}).descMax||0)>=pct); if(!a) return; por=a.id; }
+        i.precoTabela=tab; i.preco=v; i.precoAlteradoPor=por; m.close(); done(); };
+      $('#epok',el).onclick=ok; inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); ok(); } }; }}); }
 
 /* ============ Clientes e CRM ============ */
 const CLIF={q:'',seg:''};
