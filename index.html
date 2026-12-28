@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612272145">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612281232">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -1169,14 +1169,16 @@ function avisoEnvios(){
 /* ============ Produtos ============ */
 const TRADICOES = ['Universal','Budismo','Hinduísmo','Umbanda e Candomblé','Católica','Esotérica','Xamanismo','Espiritismo','Wicca','Judaica','Islâmica'];
 const TIPOS = [['simples','Produto simples'],['variacoes','Produto com variações'],['kit','Kit / combo'],['encomenda','Sob encomenda'],['servico','Serviço']];
-const PRODF = {q:'',cat:'',trad:'',st:'ativos'};
+const PRODF = {q:'',cat:'',trad:'',st:'ativos',aba:'com'};
+/* produto “zerado”: controla estoque e não tem nada disponível (serviços e encomendas ficam sempre em “Com estoque”) */
+function prodZerado(p){ if(p.tipo==='servico'||p.tipo==='encomenda') return false; return sum(itemsOf(p),i=>estDisp(i.key))<=0; }
 PAGES.produtos = (el,p)=>{
   const adm=isAdmin();
   el.innerHTML=`<div class="card"><div class="card-h"><div class="row grow"><input class="in" id="pq" placeholder="Buscar por nome, SKU ou código de barras" value="${esc(PRODF.q)}" style="max-width:340px">
   ${sel('cat',[['','Todas as categorias'],...DB.categorias.map(c=>[c.id,c.nome])],PRODF.cat,'id="pc" style="max-width:220px"')}
   ${sel('trad',[['','Todas as tradições'],...TRADICOES.map(t=>[t,t])],PRODF.trad,'id="pt" style="max-width:200px"')}
   ${sel('st',[['ativos','Ativos'],['inativos','Inativos'],['todos','Todos']],PRODF.st,'id="ps" style="max-width:130px"')}</div>
-  <div class="row">${can('produtos','editar')?'<button class="btn" id="pcat">Categorias</button><button class="btn" id="plab">🏷 Etiquetas</button>':''}${can('produtos','criar')?'<button class="btn" id="pimp">⬆ Importar</button>':''}${can('produtos','exportar')?'<button class="btn" id="pexp">Exportar</button>':''}${can('produtos','criar')?'<button class="btn pri" id="pnew">＋ Novo produto</button>':''}</div></div><div id="plist"></div></div>`;
+  <div class="row">${can('produtos','editar')?'<button class="btn" id="pcat">Categorias</button><button class="btn" id="plab">🏷 Etiquetas</button>':''}${can('produtos','criar')?'<button class="btn" id="pimp">⬆ Importar</button>':''}${can('produtos','exportar')?'<button class="btn" id="pexp">Exportar</button>':''}${can('produtos','criar')?'<button class="btn pri" id="pnew">＋ Novo produto</button>':''}</div></div><div class="tabs" id="pabas" style="margin-bottom:8px"></div><div id="plist"></div></div>`;
   const cols=[
     {h:'',f:p=>p.fotos&&p.fotos[0]?`<img class="thumb" src="${p.fotos[0]}" alt="">`:`<div class="thumb">${(catEmoji(p.categoriaId))}</div>`},
     {h:'Produto',f:p=>`<b>${esc(p.nome)}</b><div class="tiny muted">${esc(p.sku)} · ${esc(catNome(p.categoriaId))} · ${esc(p.tradicao||'')}</div>${p.tipo!=='simples'?`<span class="b ${p.tipo==='kit'?'gold':'brand'}">${TIPOS.find(t=>t[0]===p.tipo)[1]}${p.variacoes.length&&p.tipo==='variacoes'?' · '+p.variacoes.length:''}</span>`:''}${!p.ativo?' <span class="b bad">Inativo</span>':''}`,x:p=>p.nome},
@@ -1185,8 +1187,13 @@ PAGES.produtos = (el,p)=>{
     {h:'Disponível',num:1,f:p=>{ if(p.tipo==='servico') return '<span class="muted">serviço</span>'; if(p.tipo==='encomenda') return '<span class="muted">encomenda</span>'; const d=sum(itemsOf(p),i=>estDisp(i.key)); const low=p.tipo!=='kit'&&itemsOf(p).some(i=>estDisp(i.key)<=+p.estMin); return `<span class="b ${d<=0?'bad':low?'warn':'good'}">${num(d)}</span>`; },x:p=>sum(itemsOf(p),i=>estDisp(i.key))},
     {h:'',f:p=>`<div class="row nowrap" style="gap:2px">${can('produtos','editar')?`<button class="iconbtn" title="Editar" data-ed="${p.id}">✎</button><button class="iconbtn" title="Duplicar" data-du="${p.id}">⧉</button>`:''}<button class="iconbtn" title="Etiquetas" data-lb="${p.id}">🏷</button><button class="iconbtn" title="Histórico de preços" data-hp="${p.id}">⏱</button></div>`}
   ];
-  const list=()=>{ const q=PRODF.q.toLowerCase(); return DB.produtos.filter(p=>(PRODF.st==='todos'||(PRODF.st==='ativos'?p.ativo:!p.ativo))&&(!PRODF.cat||p.categoriaId===PRODF.cat)&&(!PRODF.trad||p.tradicao===PRODF.trad)&&(!q||(p.nome+' '+p.sku+' '+p.barcode+' '+p.variacoes.map(v=>v.sku+' '+v.barcode+' '+v.nome).join(' ')).toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome)); };
-  const draw=()=>{ const rows=list(); $('#plist').innerHTML=`<div class="small muted" style="margin-bottom:6px">${rows.length} produto(s)</div>`+table(cols,rows,{click:1,empty:'Nenhum produto encontrado.'});
+  const base=()=>{ const q=PRODF.q.toLowerCase(); return DB.produtos.filter(p=>(PRODF.st==='todos'||(PRODF.st==='ativos'?p.ativo:!p.ativo))&&(!PRODF.cat||p.categoriaId===PRODF.cat)&&(!PRODF.trad||p.tradicao===PRODF.trad)&&(!q||(p.nome+' '+p.sku+' '+p.barcode+' '+p.variacoes.map(v=>v.sku+' '+v.barcode+' '+v.nome).join(' ')).toLowerCase().includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome)); };
+  const list=()=>{ const b=base(); return PRODF.aba==='todos'?b:b.filter(p=>prodZerado(p)===(PRODF.aba==='zero')); };
+  const draw=()=>{ const b=base(), nz=b.filter(prodZerado).length, nc=b.length-nz; const rows=list();
+    tabs($('#pabas'),[['com',`📦 Com estoque (${num(nc)})`],['zero',`⭕ Zerados (${num(nz)})`],['todos',`Todos (${num(b.length)})`]],PRODF.aba,k=>{ PRODF.aba=k; draw(); });
+    const outra=PRODF.aba==='com'?nz:PRODF.aba==='zero'?nc:0;
+    $('#plist').innerHTML=`<div class="small muted" style="margin-bottom:6px">${rows.length} produto(s)${PRODF.aba==='zero'?' sem estoque — continuam cadastrados; ao dar entrada no estoque voltam sozinhos para “Com estoque”':''}${PRODF.q&&outra?` · <a href="#" id="poutra">mais ${num(outra)} na aba “${PRODF.aba==='com'?'Zerados':'Com estoque'}”</a>`:''}</div>`+table(cols,rows,{click:1,empty:PRODF.aba==='zero'?'Nenhum produto zerado. ✨':'Nenhum produto encontrado.'});
+    const po=$('#poutra'); if(po) po.onclick=e=>{ e.preventDefault(); PRODF.aba=PRODF.aba==='com'?'zero':'com'; draw(); };
     bindRows($('#plist'),rows,p=>can('produtos','editar')?productForm(p):productView(p));
     $$('[data-ed]',el).forEach(b=>b.onclick=()=>productForm(prodById(b.dataset.ed)));
     $$('[data-du]',el).forEach(b=>b.onclick=()=>duplicateProduct(prodById(b.dataset.du)));
