@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612270954">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612272145">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -952,7 +952,7 @@ function afterLogin(){
 }
 function renderAbertura(){
   document.body.innerHTML=`<div class="login"><div class="card"><div class="logo"><img src="${LOGO_SRC()}" alt=""></div>
-  <h2>Abertura de caixa</h2><p class="muted small">Olá, <b>${esc(ME.nome)}</b>. Para iniciar o sistema e registrar vendas, informe o fundo de troco inicial.</p>
+  <h2>Abertura de caixa</h2><p class="muted small">Olá, <b>${esc(ME.nome)}</b>. Para iniciar o sistema e registrar vendas, informe o fundo de troco inicial.</p>${window.CLOUD_ON&&typeof CL!=='undefined'&&!CL.online?'<div class="alert warn small" style="margin:8px 0">⚠ <b>Sem internet.</b> Pode vender normalmente: tudo fica salvo neste computador e é enviado sozinho quando a internet voltar.</div>':''}
   <div class="grid"><label class="f">Fundo inicial (R$)<input class="in" id="ab-v" inputmode="decimal" value="200,00"></label>
   <label class="f">Turno${sel('turno',['Manhã','Tarde','Noite','Integral'],'Integral','id="ab-t"')}</label>
   <button class="btn pri lg" id="ab-b" style="justify-content:center">Abrir caixa e entrar</button>
