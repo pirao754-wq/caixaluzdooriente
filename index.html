@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612281232">
+<title>Luz do Oriente — Gestão</title><link rel="icon" href="icons/favicon-64.png"><meta name="theme-color" content="#0d0b07"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Luz do Oriente"><meta name="build" content="202612291234">
 <style>:root{
   --brand:#16130d; --brand-2:#2e2718; --brand-soft:#f5eed8; --accent:#8a6a0e;
   --gold:#c9a227; --gold-2:#e2c25a; --gold-soft:#fbf4dc;
@@ -534,10 +534,10 @@ async function cloudNextNum(k){ CL.pool[k]=CL.pool[k]||[];
 /* ---------- sincronização ---------- */
 const recKey=(c,id)=>c+'|'+id;
 function idxOf(c){ if(!CL.idx[c]){ const m=new Map(); (DB[c]||[]).forEach((r,i)=>m.set(r.id,r)); CL.idx[c]=m; } return CL.idx[c]; }
-function snapAll(){ CL.snap={}; ARR_COLS.forEach(c=>(DB[c]||[]).forEach(r=>{ if(r&&r.id!=null) CL.snap[recKey(c,r.id)]=JSON.stringify(r); })); OBJ_COLS.forEach(o=>CL.snap[recKey('_obj',o)]=JSON.stringify(DB[o]??null)); }
+function snapAll(){ CL.snap={}; ARR_COLS.forEach(c=>(DB[c]||[]).forEach(r=>{ if(r&&r.id!=null) CL.snap[recKey(c,r.id)]=recStr(r); })); OBJ_COLS.forEach(o=>CL.snap[recKey('_obj',o)]=JSON.stringify(DB[o]??null)); }
 function cloudDiff(){
   let n=0; const seen=new Set();
-  ARR_COLS.forEach(c=>{ (DB[c]||[]).forEach(r=>{ if(!r||r.id==null) return; const k=recKey(c,r.id); seen.add(k); const s=JSON.stringify(r); if(CL.snap[k]!==s){ CL.snap[k]=s; CL.outbox[k]={colecao:c,id:String(r.id),dados:r,excluido:false}; n++; } }); });
+  ARR_COLS.forEach(c=>{ (DB[c]||[]).forEach(r=>{ if(!r||r.id==null) return; const k=recKey(c,r.id); seen.add(k); const s=recStr(r); if(CL.snap[k]!==s){ CL.snap[k]=s; CL.outbox[k]={colecao:c,id:String(r.id),dados:r,excluido:false}; n++; } }); });
   OBJ_COLS.forEach(o=>{ const k=recKey('_obj',o); seen.add(k); const s=JSON.stringify(DB[o]??null); if(CL.snap[k]!==s){ CL.snap[k]=s; CL.outbox[k]={colecao:'_obj',id:o,dados:DB[o]??null,excluido:false}; n++; } });
   for(const k in CL.snap){ if(seen.has(k)) continue; const [c,...rest]=k.split('|'); if(LOG_COLS.has(c)){ continue; } const id=rest.join('|'); CL.outbox[k]={colecao:c,id,dados:{id},excluido:true}; delete CL.snap[k]; n++; }
   CL.idx={};
@@ -545,15 +545,24 @@ function cloudDiff(){
 }
 function rebuildEstoque(){ const e={}; DB.depositos.forEach(d=>e[d.id]={}); for(let i=DB.movs.length-1;i>=0;i--){ const m=DB.movs[i]; (e[m.dep]=e[m.dep]||{}); e[m.dep][m.key]=r2((e[m.dep][m.key]||0)+(+m.qtd||0)); } DB.estoque=e; }
 function sortCols(){ const by=(c,dir)=>DB[c]&&DB[c].sort((a,b)=>dir*String(a.data||a.criadoEm||'').localeCompare(String(b.data||b.criadoEm||''))); by('vendas',1); by('caixas',1); ['movs','audit','emails','whats','precoHist','fiscal'].forEach(c=>by(c,-1)); }
+/* campos que começam com _ são só cálculos da tela (ex.: estatísticas do cliente) — nunca vão para a nuvem */
+function recStr(r){ return JSON.stringify(r,function(k,v){ return (this===r&&k&&k[0]==='_')?undefined:v; }); }
+function recLimpo(r){ if(!r||typeof r!=='object'||Array.isArray(r)) return r; const o={}; for(const k in r) if(k[0]!=='_') o[k]=r[k]; return o; }
+function canonJSON(v){ if(v===null||typeof v!=='object') return JSON.stringify(v===undefined?null:v); if(Array.isArray(v)) return '['+v.map(canonJSON).join(',')+']'; return '{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canonJSON(v[k])).join(',')+'}'; }
 function applyRows(rows,final=true){
+  if(CL.ready&&DB&&DB.config&&ME&&CL.sess) cloudDiff(); /* antes de aplicar o que veio da nuvem, protege tudo o que foi alterado aqui e ainda não foi enviado */
   let changed=0; const maps={}, del={};
   const mapOf=c=>{ if(!maps[c]){ DB[c]=DB[c]||[]; const m=new Map(); DB[c].forEach((x,i)=>{ if(x) m.set(String(x.id),i); }); maps[c]=m; } return maps[c]; };
   rows.forEach(r=>{ const k=recKey(r.colecao,r.id); if(CL.outbox[k]) return; /* alteração local pendente ganha */
-    if(r.colecao==='_obj'){ if(!OBJ_COLS.includes(r.id)) return; DB[r.id]=r.dados; CL.snap[k]=JSON.stringify(r.dados??null); changed++; return; }
+    if(r.colecao==='_obj'){ if(!OBJ_COLS.includes(r.id)) return; if(canonJSON(DB[r.id]??null)===canonJSON(r.dados??null)) return; DB[r.id]=r.dados; CL.snap[k]=JSON.stringify(r.dados??null); changed++; return; }
     const c=r.colecao; if(!ARR_COLS.includes(c)) return; const m=mapOf(c); const i=m.get(String(r.id));
     if(r.excluido){ if(i!=null){ (del[c]=del[c]||new Set()).add(String(r.id)); changed++; } delete CL.snap[k]; return; }
-    if(i!=null) DB[c][i]=r.dados; else { m.set(String(r.id),DB[c].length); DB[c].push(r.dados); }
-    CL.snap[k]=JSON.stringify(r.dados); changed++; });
+    if(i!=null){ const o=DB[c][i];
+      if(o&&r.dados&&typeof o==='object'&&canonJSON(recLimpo(o))===canonJSON(r.dados)){ CL.snap[k]=recStr(o); return; } /* é o que este aparelho mesmo enviou: nada mudou */
+      if(o&&r.dados&&typeof o==='object'&&!Array.isArray(o)){ Object.keys(o).forEach(x=>{ if(x[0]!=='_'&&!(x in r.dados)) delete o[x]; }); Object.assign(o,r.dados); } /* atualiza no lugar: telas abertas continuam ligadas ao registro */
+      else DB[c][i]=r.dados; }
+    else { m.set(String(r.id),DB[c].length); DB[c].push(r.dados); }
+    CL.snap[k]=recStr(DB[c][i!=null?i:DB[c].length-1]); changed++; });
   for(const c in del) DB[c]=DB[c].filter(x=>!del[c].has(String(x.id)));
   if(changed&&final) finishApply();
   return changed;
@@ -574,7 +583,7 @@ async function cloudPush(){
   if(CL.pushing||!CL.sess) return; const keys=Object.keys(CL.outbox); if(!keys.length){ syncPill(); return; }
   CL.pushing=true; syncPill();
   try{
-    const send=part=>clFetch('/rest/v1/registros?on_conflict=colecao,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:part.map(([k,r])=>({colecao:r.colecao,id:r.id,dados:r.dados,excluido:r.excluido}))}).then(()=>part.forEach(([k,r])=>{ if(CL.outbox[k]===r) delete CL.outbox[k]; }));
+    const send=part=>clFetch('/rest/v1/registros?on_conflict=colecao,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:part.map(([k,r])=>({colecao:r.colecao,id:r.id,dados:recLimpo(r.dados),excluido:r.excluido}))}).then(()=>part.forEach(([k,r])=>{ if(CL.outbox[k]===r) delete CL.outbox[k]; }));
     for(let i=0;i<keys.length;i+=200){ const part=keys.slice(i,i+200).map(k=>[k,CL.outbox[k]]).filter(x=>x[1]);
       try{ await send(part); }
       catch(e){ if(e.offline||!(e.status>=400&&e.status<500)) throw e;
@@ -594,7 +603,7 @@ function syncPill(){ const p=document.getElementById('syncpill'); if(!p) return;
   p.textContent=t; p.className='syncpill '+c; p.title=CL.pushErr||(CL.online?'Dados sincronizados com a nuvem':'As alterações ficam guardadas neste aparelho e serão enviadas quando a internet voltar'); }
 async function checkAcesso(){ try{ const st=await clRpc('estado_acesso'); if(st&&!st.ativo&&ME){ toast('Seu acesso foi bloqueado pelo administrador.','bad'); clearInterval(CL.timer); sessSave(null); ME=null; cloudLogin('Seu acesso está bloqueado. Fale com o administrador.'); return false; } }catch(e){ if(e.status===401){ sessSave(null); ME=null; cloudLogin('Sua sessão expirou. Entre novamente.'); return false; } } return true; }
 function cloudTick(){ if(!CL.sess||!ME) return; checkAcesso().then(ok=>{ if(ok) cloudTick2(); }); }
-function cloudTick2(){ if(!CL.sess||!ME) return; cloudPush().then(()=>cloudPull()).then(n=>{ if(n&&ME){ ME=DB.users.find(u=>u.auth_id===CL.sess.user.id)||ME; if(!ME.ativo){ toast('Seu acesso foi bloqueado pelo administrador.','bad'); return cloudLogout(); } const busy=document.querySelector('.ov')||ROUTE.r==='pdv'||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)); if(!busy&&document.getElementById('content')) rerender(); else refreshTop(); } }).catch(()=>{}); }
+function cloudTick2(){ if(!CL.sess||!ME) return; cloudPush().then(()=>cloudPull()).then(n=>{ if(n&&ME){ ME=DB.users.find(u=>u.auth_id===CL.sess.user.id)||ME; if(!ME.ativo){ toast('Seu acesso foi bloqueado pelo administrador.','bad'); return cloudLogout(); } const busy=document.querySelector('.ov')||ROUTE.r==='pdv'||ROUTE.r==='inventario'||(Date.now()-(window._ultDigitacao||0)<120000)||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)); if(!busy&&document.getElementById('content')) rerender(); else refreshTop(); } }).catch(()=>{}); }
 
 /* ---------- telas de acesso ---------- */
 function loginShell(inner){ const tb=document.querySelector('.toast-box'); document.body.innerHTML=`<div class="login"><div class="card"><div class="logo"><img src="${LOGO_SRC()}" alt="Luz do Oriente — Loja Esotérica"></div>${inner}</div></div>`; if(tb) document.body.appendChild(tb); }
@@ -628,7 +637,7 @@ function seedLimpo({admin,fantasia,razao,cnpj,tel,email,authId}){
   db.audit=[{id:uid(),data:nowISO(),userId:db.users[0].id,acao:'Sistema criado',detalhe:'Primeiro acesso do administrador'}];
   return db;
 }
-async function cloudStart(){
+async function cloudStart(){ CL.ready=false;
   if(!CL.sess) return cloudLogin();
   loginShell(`<div class="center" style="padding:20px"><div style="font-size:28px">⟳</div><b>Carregando os dados da loja…</b><div class="small muted" id="ldmsg">conectando à nuvem</div></div>`);
   let st=null;
@@ -636,7 +645,7 @@ async function cloudStart(){
   const cache=await IDB.get('cache');
   if(st && !st.configurado){ if(st.pode_configurar) return cloudSetup(CL.sess.user.email); sessSave(null); return cloudLogin('O sistema ainda não foi configurado. O primeiro acesso deve ser feito com o e-mail do administrador definido na instalação.'); }
   if(st && !st.ativo){ sessSave(null); return cloudLogin(st.vinculado?'Seu acesso está bloqueado. Fale com o administrador.':'Esta conta ainda não foi liberada. Peça ao administrador para cadastrar seu e-mail em Funcionários.'); }
-  if(cache&&cache.db&&cache.url===CL.url){ DB=cache.db; CL.outbox=cache.outbox||{}; CL.last=cache.last||null; CL.pool=cache.pool||{}; migrate(); rebuildEstoque(); snapAll(); Object.keys(CL.outbox).forEach(k=>{ const r=CL.outbox[k]; CL.snap[k]=r.excluido?undefined:JSON.stringify(r.dados); }); }
+  if(cache&&cache.db&&cache.url===CL.url){ DB=cache.db; CL.outbox=cache.outbox||{}; CL.last=cache.last||null; CL.pool=cache.pool||{}; migrate(); rebuildEstoque(); snapAll(); Object.keys(CL.outbox).forEach(k=>{ const r=CL.outbox[k]; CL.snap[k]=r.excluido?undefined:recStr(r.dados); }); }
   else { DB={users:[],categorias:[],fornecedores:[],produtos:[],depositos:[],movs:[],clientes:[],vendas:[],caixas:[],receber:[],pagar:[],compras:[],cupons:[],promos:[],campanhas:[],vales:[],emails:[],whats:[],audit:[],precoHist:[],inventarios:[],fiscal:[],notasEntrada:[],perfis:defaultPerfis(),config:null,notif:{},nfMap:{},concil:{},reservas:{},seq:{}}; CL.outbox={}; CL.last=null; CL.snap={}; }
   try{ const m=$('#ldmsg'); if(m) m.textContent='baixando as informações'; await cloudPush(); await cloudPull(!CL.last); }catch(e){ if(!e.offline){ toast(e.message,'bad'); } else if(!cache){ return cloudLogin('Sem internet. No primeiro acesso deste aparelho é preciso estar conectado.'); } }
   if(!DB.config){ toast('Não foi possível carregar a configuração da loja.','bad'); return cloudLogin(); }
@@ -644,7 +653,7 @@ async function cloudStart(){
   if(!ME){ sessSave(null); return cloudLogin('Esta conta não está cadastrada em Funcionários.'); }
   if(!ME.ativo){ sessSave(null); return cloudLogin('Seu acesso está bloqueado. Fale com o administrador.'); }
   audit('Login',''); saveDB();
-  runAutomations(); afterLogin();
+  CL.ready=true; runAutomations(); afterLogin();
   clearInterval(CL.timer); CL.timer=setInterval(cloudTick,15000);
   if(can('pdv','criar')&&!(CL.pool.venda||[]).length) poolFill('venda').catch(()=>{});
 }
@@ -657,7 +666,7 @@ async function cloudBoot(){
   if(!CL.sess) return cloudLogin();
   return cloudStart();
 }
-async function cloudLogout(){ try{ audit('Logout',''); await cloudFlushNow(); }catch(e){} clearInterval(CL.timer); try{ await clFetch('/auth/v1/logout',{method:'POST'}); }catch(e){} sessSave(null); ME=null; cloudLogin(); }
+async function cloudLogout(){ try{ audit('Logout',''); await cloudFlushNow(); }catch(e){} clearInterval(CL.timer); CL.ready=false; try{ await clFetch('/auth/v1/logout',{method:'POST'}); }catch(e){} sessSave(null); ME=null; cloudLogin(); }
 async function cloudChangePassword(nova){ await clFetch('/auth/v1/user',{method:'PUT',body:{password:nova}}); }
 
 /* ---------- envio de e-mail de verdade (opcional: função "enviar-email" no Supabase) ---------- */
@@ -681,6 +690,8 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
 window.addEventListener('online',()=>{ setOnline(true); if(window.CLOUD_ON&&ME) cloudTick(); });
 window.addEventListener('offline',()=>setOnline(false));
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&window.CLOUD_ON&&ME) cloudTick(); });
+
+['input','keydown','change'].forEach(ev=>document.addEventListener(ev,()=>{ window._ultDigitacao=Date.now(); },true));
 
 /* ============ dados de demonstração ============ */
 function seedDB(){
@@ -2832,7 +2843,7 @@ function invPendentes(){ return DB.ajustes.filter(a=>a.status==='pendente'); }
 /* ---------- PÁGINA ---------- */
 PAGES.inventario=(el)=>{ const st={tab:(ROUTE.p&&ROUTE.p.tab)||(isAdmin()&&invPendentes().length?'aprov':'cont')};
   el.innerHTML=`<div class="tabs" id="it"></div><div id="ib"></div>`;
-  const draw=()=>{ const np=invPendentes().length; tabs($('#it'),[['cont','📋 Contagens'],['aprov',`🔒 Aprovações${np?' ('+np+')':''}`],['ajustes','📜 Histórico de ajustes'],['rel','📊 Relatórios']],st.tab,k=>{st.tab=k;draw();});
+  const draw=()=>{ const np=invPendentes().length; tabs($('#it'),[['cont','📋 Contagens'],['aprov',`🔒 Aprovações${np?' ('+np+')':''}`],['ajustes','📜 Histórico de ajustes'],['rel','📊 Relatórios']],st.tab,k=>{st.tab=k; ROUTE.p={...(ROUTE.p||{}),tab:k}; draw();});
     ({cont:invTabCont,aprov:invTabAprov,ajustes:invTabAjustes,rel:invTabRel})[st.tab]($('#ib'),draw); };
   draw(); };
 
@@ -2854,7 +2865,8 @@ function invTabelaHist(rows){ const S={aberto:['info','Em contagem'],aguardando:
   return `<div id="ihist">${table([{h:'Nº',f:i=>'#'+(i.num||'—')},{h:'Início',f:i=>fmtDT(i.data)},{h:'Depósito',f:i=>esc(depNome(i.dep))+(i.catId?' · '+esc(catNome(i.catId)):'')},{h:'Produtos',num:1,f:i=>i.itens.length},{h:'Contados',num:1,f:i=>i.itens.filter(x=>x.contado!=null&&x.contado!=='').length},{h:'Divergências',num:1,f:i=>i.resumo?i.resumo.div:(i.ajustes??'—')},{h:'Valor líquido',num:1,f:i=>i.resumo?money(i.resumo.liquido):'—'},{h:'Status',f:i=>`<span class="b ${(S[i.status]||['',''])[0]}">${(S[i.status]||['',i.status])[1]}</span>`},{h:'Responsável',f:i=>esc(uname(i.userId))}],rows,{click:1,empty:'Nenhum inventário realizado.'})}</div>`; }
 
 function invLinhas(inv){ return inv.itens.map(x=>{ const reg=x.registrado!=null?x.registrado:estDep(x.key,inv.dep); const cont=x.contado==null||x.contado===''?null:+x.contado; const dif=cont==null?null:r2(cont-reg); const cu=x.custo!=null?x.custo:custoItem(x.key);
-  return {key:x.key,nome:ajNome(x.key),cod:ajCodigo(x.key),reg,cont,dif,custo:cu,valor:dif==null?0:r2(dif*cu),just:x.just||''}; }); }
+  return {key:x.key,nome:ajNome(x.key),cod:ajCodigo(x.key),reg,cont,dif,custo:cu,valor:dif==null?0:r2(dif*cu),just:x.just||''}; })
+  .sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base',numeric:true})).map((l,i)=>(l.n=i+1,l)); } /* sempre em ordem alfabética, igual na tela e na lista impressa */
 
 function invContagem(b,inv,draw){ const f={q:'',so:''};
   b.innerHTML=`<div class="card"><div class="card-h"><div><h3 style="margin:0">Inventário #${inv.num||''} em contagem — ${esc(depNome(inv.dep))}${inv.catId?' · '+esc(catNome(inv.catId)):''}</h3><div class="small muted">Iniciado em ${fmtDT(inv.data)} por ${esc(uname(inv.userId))}${inv.cego?' · contagem às cegas':''}. Digite a quantidade contada ou bipe o código (cada leitura soma 1).</div></div>
@@ -2862,7 +2874,7 @@ function invContagem(b,inv,draw){ const f={q:'',so:''};
     <div class="row" style="margin-bottom:8px;flex-wrap:wrap"><input class="in" id="iq" placeholder="Filtrar ou bipar código…" style="max-width:260px">${sel('iso',[['','Todos'],['falta','Ainda não contados'],['div','Com diferença']],'','id="iso" style="width:auto"')}<span class="small muted" id="iprog"></span></div><div id="ilist"></div></div>`;
   const dr=()=>{ const L=invLinhas(inv); const q=f.q.toLowerCase(); const r=L.filter(l=>(!q||(l.nome+' '+l.cod).toLowerCase().includes(q))&&(f.so!=='falta'||l.cont==null)&&(f.so!=='div'||(l.dif!=null&&l.dif!==0)));
     const cont=L.filter(l=>l.cont!=null).length; $('#iprog').textContent=`${cont} de ${L.length} contados · ${L.filter(l=>l.dif).length} com diferença`;
-    $('#ilist').innerHTML=table([{h:'Código',f:l=>`<span style="font-family:monospace">${esc(l.cod)}</span>`},{h:'Descrição',f:l=>esc(l.nome)},{h:'No sistema',num:1,f:l=>num(l.reg)},{h:'Contado',num:1,f:l=>`<input class="in qty" data-ic="${l.key}" value="${l.cont??''}" inputmode="decimal">`},{h:'Diferença',num:1,f:l=>l.dif==null?'—':`<b style="color:${l.dif<0?'var(--bad)':l.dif>0?'var(--good)':'inherit'}">${l.dif>0?'+':''}${num(l.dif)}</b>`},{h:'Justificativa',f:l=>l.dif?`<input class="in" data-ij="${l.key}" value="${esc(l.just)}" placeholder="motivo da diferença" style="min-width:160px">`:''}],r.slice(0,400),{empty:'Nenhum produto neste filtro.'});
+    $('#ilist').innerHTML=table([{h:'Nº',num:1,f:l=>`<span class="muted">${l.n}</span>`},{h:'Código',f:l=>`<span style="font-family:monospace">${esc(l.cod)}</span>`},{h:'Descrição',f:l=>esc(l.nome)},{h:'No sistema',num:1,f:l=>num(l.reg)},{h:'Contado',num:1,f:l=>`<input class="in qty" data-ic="${l.key}" value="${l.cont??''}" inputmode="decimal">`},{h:'Diferença',num:1,f:l=>l.dif==null?'—':`<b style="color:${l.dif<0?'var(--bad)':l.dif>0?'var(--good)':'inherit'}">${l.dif>0?'+':''}${num(l.dif)}</b>`},{h:'Justificativa',f:l=>l.dif?`<input class="in" data-ij="${l.key}" value="${esc(l.just)}" placeholder="motivo da diferença" style="min-width:160px">`:''}],r.slice(0,400),{empty:'Nenhum produto neste filtro.'});
     $$('#ilist [data-ic]').forEach(x=>x.onchange=()=>{ const it=inv.itens.find(i=>i.key===x.dataset.ic); it.contado=x.value.trim()===''?null:Math.max(0,pnum(x.value)); saveDB(); dr(); });
     $$('#ilist [data-ij]').forEach(x=>x.onchange=()=>{ const it=inv.itens.find(i=>i.key===x.dataset.ij); it.just=x.value.trim(); saveDB(); }); };
   $('#iq').oninput=e=>{ const v=e.target.value.trim(); const ex=v&&allItems(true).find(i=>i.barcode===v||i.sku===v); if(ex){ const it=inv.itens.find(i=>i.key===ex.key); if(it){ it.contado=r2((+it.contado||0)+1); saveDB(); e.target.value=''; f.q=''; toast('+1 '+ex.nome+' (total '+num(it.contado)+')'); dr(); return; } } f.q=v; dr(); };
@@ -2882,9 +2894,9 @@ function invContagem(b,inv,draw){ const f={q:'',so:''};
     draw(); };
   dr(); }
 
-function invImprimirLista(inv){ const L=invLinhas(inv).sort((a,b)=>a.nome.localeCompare(b.nome));
+function invImprimirLista(inv){ const L=invLinhas(inv);
   const html=`<h2 style="margin:0">Lista de contagem — Inventário #${inv.num||''}</h2><div style="font-size:11px;color:#555;margin:4px 0 10px">${esc(depNome(inv.dep))}${inv.catId?' · '+esc(catNome(inv.catId)):''} · emitida em ${fmtDT(nowISO())} · ${L.length} produto(s)</div>
-    <table class="pt"><thead><tr><th style="width:24mm">Código</th><th>Descrição</th>${inv.cego?'':'<th style="width:22mm">No sistema</th>'}<th style="width:28mm">Contado</th><th style="width:40mm">Observação</th></tr></thead><tbody>${L.map(l=>`<tr><td style="font-family:monospace">${esc(l.cod)}</td><td>${esc(l.nome)}</td>${inv.cego?'':`<td style="text-align:right">${num(l.reg)}</td>`}<td></td><td></td></tr>`).join('')}</tbody></table>
+    <table class="pt"><thead><tr><th style="width:9mm">Nº</th><th style="width:24mm">Código</th><th>Descrição</th>${inv.cego?'':'<th style="width:22mm">No sistema</th>'}<th style="width:28mm">Contado</th><th style="width:40mm">Observação</th></tr></thead><tbody>${L.map(l=>`<tr><td style="text-align:right;color:#666">${l.n}</td><td style="font-family:monospace">${esc(l.cod)}</td><td>${esc(l.nome)}</td>${inv.cego?'':`<td style="text-align:right">${num(l.reg)}</td>`}<td></td><td></td></tr>`).join('')}</tbody></table>
     <div style="margin-top:14mm;display:flex;gap:20mm;font-size:11px"><div>Contado por: ______________________</div><div>Conferido por: ______________________</div><div>Data: ____/____/______</div></div>`;
   printHTML('Lista de contagem #'+(inv.num||''),html,{css:'@page{size:A4;margin:12mm}.pt{width:100%;border-collapse:collapse;font-size:11px}.pt th,.pt td{border:1px solid #999;padding:5px 6px;height:6mm}.pt th{background:#eee;text-align:left}'}); }
 
